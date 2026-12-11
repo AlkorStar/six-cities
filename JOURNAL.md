@@ -53,3 +53,25 @@
    - **Причина 1 (Стили):** В старом шаблоне Вёрстки использовались одни классы (например, `place-card__name`), а в новом CSS — другие (`place-card__title`). Кроме того, нужно было импортировать все CSS-файлы из папки `styles`.
    - **Причина 2 (Картинки):** В моках были указаны неверные пути (`/img/apartment-01.jpg`). В новом шаблоне картинки лежат в подпапке `offers` и называются цифрами (`1.jpg`).
    - **Решение:** Переписала JSX-классы в `App.tsx` и `OfferCard.tsx` под новый `main.css`. В `main.tsx` добавила импорт всех стилей. В моках (`offers.ts` и `offer.ts`) исправила пути на реальные: `/img/offers/1.jpg` и `/img/avatars/avatar-angelina.svg`.
+
+
+## Этап 3. Маршрутизация
+
+### Проблемы и их решения
+
+1. **Ошибка `Cannot destructure property 'basename'`**
+   - **Проблема:** При запуске приложения появился пустой экран, а в консоли была ошибка `Cannot destructure property 'basename' of 'import_react.useContext(...)' as it is null`.
+   - **Причина:** Компоненты `<Link>` использовались без контекста роутера.
+   - **Решение:** В `main.tsx` заменила `<BrowserRouter>` на `<RouterProvider router={router} />`, чтобы приложение использовало созданный `router`.
+
+2. **Ошибка линтера `Unnecessary conditional` в `routes.tsx`**
+   - **Проблема:** Линтер выдавал ошибку, что `isAuth` всегда равен `false` (так как в заглушке было `const isAuth = false`).
+   - **Решение:** Обернула проверку в функцию `const checkIsAuth = () => false;`. Теперь TypeScript не знает точного значения, и ошибка пропала.
+
+3. **Тесты маршрутизации падали с `Found multiple elements`**
+   - **Проблема:** Тест `приватный маршрут перенаправляет на /login` падал, так как Testing Library находила два заголовка "Sign in" (от предыдущего теста и текущего).
+   - **Решение:** Добавила `afterEach(cleanup)` в `src/router/routes.test.tsx`.
+
+4. **Затенение переменной в `OfferPage`**
+   - **Проблема:** Линтер ругался на `'offer' is already declared in the upper scope`.
+   - **Решение:** В функции `.some((offer) => ...)` переименовала аргумент в `item`.
