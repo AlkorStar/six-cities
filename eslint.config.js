@@ -12,4 +12,16 @@ export default [
       'check-file/filename-naming-convention': 'off',
     },
   },
+  {
+    files: ['**/*.test.tsx', '**/*.test.ts'],
+    rules: {
+      'check-file/filename-naming-convention': 'off',
+    },
+  },
+  {
+    files: ['src/**/*.tsx'],
+    rules: {
+      'check-file/filename-naming-convention': 'off',
+    },
+  },
 ];
