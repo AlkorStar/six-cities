@@ -6,7 +6,7 @@ export const mockOffers: OfferPreview[] = [
     title: 'Beautiful & luxurious apartment at great location',
     type: 'apartment',
     price: 120,
-    previewImage: 'img/apartment-01.jpg',
+    previewImage: '/img/offers/1.jpg',
     city: {
       name: 'Paris',
       location: {latitude: 48.85661, longitude: 2.351499, zoom: 13},
@@ -21,7 +21,7 @@ export const mockOffers: OfferPreview[] = [
     title: 'Wood and stone place',
     type: 'room',
     price: 80,
-    previewImage: 'img/room.jpg',
+    previewImage: '/img/offers/4.jpg',
     city: {
       name: 'Paris',
       location: {latitude: 48.85661, longitude: 2.351499, zoom: 13},
@@ -36,7 +36,7 @@ export const mockOffers: OfferPreview[] = [
     title: 'Canal View Prinsengracht',
     type: 'house',
     price: 132,
-    previewImage: 'img/apartment-02.jpg',
+    previewImage: '/img/offers/2.jpg',
     city: {
       name: 'Amsterdam',
       location: {latitude: 52.37454, longitude: 4.897976, zoom: 13},
@@ -51,7 +51,7 @@ export const mockOffers: OfferPreview[] = [
     title: 'Nice, cozy, warm big bed apartment',
     type: 'hotel',
     price: 200,
-    previewImage: 'img/apartment-03.jpg',
+    previewImage: '/img/offers/3.jpg',
     city: {
       name: 'Amsterdam',
       location: {latitude: 52.37454, longitude: 4.897976, zoom: 13},
