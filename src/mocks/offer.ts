@@ -18,7 +18,7 @@ export const mockOffer: Offer = {
   goods: ['Wifi', 'Heating', 'Kitchen', 'Cable TV', 'Washing machine', 'Coffee machine'],
   host: {
     name: 'Angelina',
-    avatarUrl: '/img/avatar-angelina.svg',
+    avatarUrl: '/img/avatars/avatar-angelina.svg',
     isPro: true,
   },
   images: [

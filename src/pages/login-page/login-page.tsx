@@ -1,28 +1,38 @@
+import { Link } from 'react-router';
+
 export function LoginPage() {
   return (
     <>
       <title>Six Cities - Login</title>
-      <div className="container">
-        <div className="page__login-container">
-          <section className="login">
-            <header className="login__header">
-              <h2 className="login__title">Sign in</h2>
-            </header>
-            <div className="login__form">
-              <form className="login__form" action="#" method="post">
-                <div className="login__input-wrapper form__input-wrapper">
-                  <label className="visually-hidden" htmlFor="email">E-mail</label>
-                  <input className="login__input form__input" type="email" id="email" name="email" placeholder="Email" required />
-                </div>
-                <div className="login__input-wrapper form__input-wrapper">
-                  <label className="visually-hidden" htmlFor="password">Password</label>
-                  <input className="login__input form__input" type="password" id="password" name="password" placeholder="Password" required />
-                </div>
-                <button className="login__submit form__submit button" type="submit">Sign in</button>
-              </form>
+      
+      <div className="container login">
+        <section className="login__panel" aria-labelledby="login-title">
+          <h1 className="login__title" id="login-title">Sign in</h1>
+
+          <form className="login__form" action="#" method="post" noValidate>
+            <div className="login__group">
+              <label className="login__label" htmlFor="login-email">E-mail</label>
+              <input className="field" id="login-email" type="email" name="email" placeholder="you@example.com" autoComplete="email" required />
             </div>
-          </section>
-        </div>
+
+            <div className="login__group">
+              <label className="login__label" htmlFor="login-password">Password</label>
+              <input className="field" id="login-password" type="password" name="password" placeholder="Password" autoComplete="current-password" required />
+              <p className="login__hint" id="login-password-hint">Password must contain at least one letter and one digit</p>
+            </div>
+
+            <button className="button login__submit" type="submit">Sign in</button>
+          </form>
+        </section>
+
+        {/* Случайный город из шести. Клик - на главную с этим городом */}
+        <Link className="login__city" to="/">
+          <img className="login__city-image" src="/img/offers/15.jpg" width="800" height="600" alt="" />
+          <span className="login__city-text">
+            <span className="login__city-caption">Explore</span>
+            <span className="login__city-name">Amsterdam</span>
+          </span>
+        </Link>
       </div>
     </>
   );
