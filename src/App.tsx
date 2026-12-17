@@ -1,6 +1,6 @@
-import { Link } from 'react-router';
-import { OfferCard } from './components/offer-card/offer-card';
-import { mockOffers } from './mocks/offers';
+import {Link} from 'react-router';
+import {OfferCard} from './components/offer-card/offer-card';
+import {mockOffers} from './mocks/offers';
 
 const CITIES = ['Paris', 'Cologne', 'Brussels', 'Amsterdam', 'Hamburg', 'Dusseldorf'];
 
@@ -11,15 +11,15 @@ function App() {
   return (
     <>
       <h1 className="visually-hidden">Cities</h1>
-      
+
       {/* Список городов */}
       <nav className="cities" aria-label="Cities">
         <div className="container">
           <ul className="cities__list">
             {CITIES.map((city) => (
               <li key={city}>
-                <Link 
-                  className={`cities__link ${city === currentCity ? 'cities__link--active' : ''}`} 
+                <Link
+                  className={`cities__link ${city === currentCity ? 'cities__link--active' : ''}`}
                   to="/"
                   aria-current={city === currentCity ? 'page' : undefined}
                 >
@@ -46,14 +46,14 @@ function App() {
             <div className="places__tools">
               <label className="search">
                 <span className="visually-hidden">Search by title</span>
-                <svg className="search__icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+                <svg className="search__icon" aria-hidden="true"><use href="#icon-search" /></svg>
                 <input className="field search__input" type="search" placeholder="Search by title" />
               </label>
               <div className="sort">
                 <span className="sort__caption">Sort by</span>
                 <button className="sort__current" type="button" aria-haspopup="listbox" aria-expanded="false">
                   <span>Popular</span>
-                  <svg className="sort__arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+                  <svg className="sort__arrow" aria-hidden="true"><use href="#icon-arrow" /></svg>
                 </button>
               </div>
             </div>

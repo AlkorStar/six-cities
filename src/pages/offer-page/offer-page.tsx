@@ -1,15 +1,15 @@
-import { useParams, Link } from 'react-router';
-import { mockOffers } from '../../mocks/offers';
-import { mockOffer } from '../../mocks/offer';
-import { getRatingWidth, pluralize } from '../../utils/utils';
+import {useParams, Link} from 'react-router';
+import {mockOffers} from '../../mocks/offers';
+import {mockOffer} from '../../mocks/offer';
+import {getRatingWidth, pluralize} from '../../utils/utils';
 
 export function OfferPage() {
-  const { id } = useParams();
+  const {id} = useParams();
   const offerExists = mockOffers.some((item) => item.id === id);
 
   if (!offerExists) {
     return (
-      <div className="container" style={{ textAlign: 'center', padding: '100px 0' }}>
+      <div className="container" style={{textAlign: 'center', padding: '100px 0'}}>
         <h1>404 Not Found</h1>
         <p>Offer with id {id} not found</p>
         <Link to="/" className="button">Go to main page</Link>
@@ -18,12 +18,11 @@ export function OfferPage() {
   }
 
   const offer = mockOffer;
-  const roundedRating = Math.round(offer.rating);
 
   return (
     <>
       <title>Six Cities - {offer.title}</title>
-      
+
       {/* Галерея */}
       <div className="container">
         <ul className="gallery" aria-label="Photos">
@@ -42,7 +41,7 @@ export function OfferPage() {
           <h1 className="offer__title">{offer.title}</h1>
           <div className="offer__rating">
             <div className="rating rating--large" aria-hidden="true">
-              <span className="rating__fill" style={{ '--rating': getRatingWidth(offer.rating) } as React.CSSProperties} />
+              <span className="rating__fill" style={{'--rating': getRatingWidth(offer.rating)} as React.CSSProperties} />
             </div>
             <span className="offer__rating-value">
               <span className="visually-hidden">Rating </span>{offer.rating}
@@ -64,7 +63,7 @@ export function OfferPage() {
           <div className="offer-summary">
             <p className="offer-summary__price"><b>&euro;{offer.price}</b> / night</p>
             <button className={`bookmark offer-summary__bookmark ${offer.isFavorite ? 'bookmark--active' : ''}`} type="button" aria-pressed={offer.isFavorite}>
-              <svg aria-hidden="true"><use href="#icon-bookmark"></use></svg>
+              <svg aria-hidden="true"><use href="#icon-bookmark" /></svg>
               <span className="visually-hidden">{offer.isFavorite ? 'Remove from favorites' : 'Add to favorites'}</span>
             </button>
           </div>
@@ -88,7 +87,7 @@ export function OfferPage() {
                 <div className="host__avatar-wrapper">
                   <img className="host__avatar" src={offer.host.avatarUrl} width="74" height="74" alt="" />
                   {offer.host.isPro && (
-                    <svg className="host__pro-icon" aria-hidden="true"><use href="#icon-star"></use></svg>
+                    <svg className="host__pro-icon" aria-hidden="true"><use href="#icon-star" /></svg>
                   )}
                 </div>
                 <div>

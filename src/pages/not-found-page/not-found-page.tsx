@@ -1,10 +1,10 @@
-import { Link } from 'react-router';
+import {Link} from 'react-router';
 
 export function NotFoundPage() {
   return (
     <>
       <title>Six Cities - 404</title>
-      
+
       <section className="container not-found" aria-labelledby="not-found-title">
         {/* Иллюстрация: маркер карты сбился с пути. Декоративная, скрыта от скринридеров */}
         <svg className="not-found__image" viewBox="0 0 240 180" aria-hidden="true">

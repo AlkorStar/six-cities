@@ -1,10 +1,10 @@
-import { Link } from 'react-router';
+import {Link} from 'react-router';
 
 export function LoginPage() {
   return (
     <>
       <title>Six Cities - Login</title>
-      
+
       <div className="container login">
         <section className="login__panel" aria-labelledby="login-title">
           <h1 className="login__title" id="login-title">Sign in</h1>
