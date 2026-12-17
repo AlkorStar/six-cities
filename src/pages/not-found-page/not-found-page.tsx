@@ -1,12 +1,16 @@
+import {useEffect} from 'react';
 import {Link} from 'react-router';
 
 export function NotFoundPage() {
+  useEffect(() => {
+    document.title = 'Six Cities - 404';
+  }, []);
+
   return (
     <>
       <title>Six Cities - 404</title>
 
       <section className="container not-found" aria-labelledby="not-found-title">
-        {/* Иллюстрация: маркер карты сбился с пути. Декоративная, скрыта от скринридеров */}
         <svg className="not-found__image" viewBox="0 0 240 180" aria-hidden="true">
           <ellipse className="not-found__shadow" cx="120" cy="160" rx="70" ry="10"/>
           <path className="not-found__route" d="M18 150c30-6 40-40 70-44s38 24 66 18 36-40 70-46" fill="none"/>

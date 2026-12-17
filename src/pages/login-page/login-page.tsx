@@ -1,6 +1,11 @@
+import {useEffect} from 'react';
 import {Link} from 'react-router';
 
 export function LoginPage() {
+  useEffect(() => {
+    document.title = 'Six Cities - Login';
+  }, []);
+
   return (
     <>
       <title>Six Cities - Login</title>
@@ -25,7 +30,6 @@ export function LoginPage() {
           </form>
         </section>
 
-        {/* Случайный город из шести. Клик - на главную с этим городом */}
         <Link className="login__city" to="/">
           <img className="login__city-image" src="/img/offers/15.jpg" width="800" height="600" alt="" />
           <span className="login__city-text">

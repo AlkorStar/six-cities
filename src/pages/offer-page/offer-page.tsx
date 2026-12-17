@@ -1,3 +1,4 @@
+import {useEffect} from 'react';
 import {useParams, Link} from 'react-router';
 import {mockOffers} from '../../mocks/offers';
 import {mockOffer} from '../../mocks/offer';
@@ -6,6 +7,16 @@ import {getRatingWidth, pluralize} from '../../utils/utils';
 export function OfferPage() {
   const {id} = useParams();
   const offerExists = mockOffers.some((item) => item.id === id);
+  const offer = mockOffer;
+
+  // Хук вызывается безусловно (до любых return), как требует rules-of-hooks
+  useEffect(() => {
+    if (offerExists) {
+      document.title = `Six Cities - ${offer.title}`;
+    } else {
+      document.title = 'Six Cities - 404';
+    }
+  }, [offerExists, offer.title]);
 
   if (!offerExists) {
     return (
@@ -17,13 +28,10 @@ export function OfferPage() {
     );
   }
 
-  const offer = mockOffer;
-
   return (
     <>
       <title>Six Cities - {offer.title}</title>
 
-      {/* Галерея */}
       <div className="container">
         <ul className="gallery" aria-label="Photos">
           {offer.images.slice(0, 6).map((image) => (
@@ -35,7 +43,6 @@ export function OfferPage() {
       </div>
 
       <div className="container offer__layout">
-        {/* Левая часть с информацией */}
         <div className="offer__head">
           {offer.isPremium && <span className="badge offer__badge">Premium</span>}
           <h1 className="offer__title">{offer.title}</h1>
@@ -58,7 +65,6 @@ export function OfferPage() {
           </ul>
         </div>
 
-        {/* Правая часть (кнопка избранного) */}
         <aside className="offer__aside" aria-label="Booking">
           <div className="offer-summary">
             <p className="offer-summary__price"><b>&euro;{offer.price}</b> / night</p>
@@ -69,7 +75,6 @@ export function OfferPage() {
           </div>
         </aside>
 
-        {/* Детали: Что внутри и Хозяин */}
         <div className="offer__details">
           <section className="offer__section" aria-labelledby="goods-title">
             <h2 className="offer__section-title" id="goods-title">What&rsquo;s inside</h2>
