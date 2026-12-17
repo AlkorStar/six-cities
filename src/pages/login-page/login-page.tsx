@@ -1,10 +1,15 @@
-import { Link } from 'react-router';
+import {useEffect} from 'react';
+import {Link} from 'react-router';
 
 export function LoginPage() {
+  useEffect(() => {
+    document.title = 'Six Cities - Login';
+  }, []);
+
   return (
     <>
       <title>Six Cities - Login</title>
-      
+
       <div className="container login">
         <section className="login__panel" aria-labelledby="login-title">
           <h1 className="login__title" id="login-title">Sign in</h1>
@@ -25,7 +30,6 @@ export function LoginPage() {
           </form>
         </section>
 
-        {/* Случайный город из шести. Клик - на главную с этим городом */}
         <Link className="login__city" to="/">
           <img className="login__city-image" src="/img/offers/15.jpg" width="800" height="600" alt="" />
           <span className="login__city-text">

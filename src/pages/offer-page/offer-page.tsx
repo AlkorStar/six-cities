@@ -1,15 +1,26 @@
-import { useParams, Link } from 'react-router';
-import { mockOffers } from '../../mocks/offers';
-import { mockOffer } from '../../mocks/offer';
-import { getRatingWidth, pluralize } from '../../utils/utils';
+import {useEffect} from 'react';
+import {useParams, Link} from 'react-router';
+import {mockOffers} from '../../mocks/offers';
+import {mockOffer} from '../../mocks/offer';
+import {getRatingWidth, pluralize} from '../../utils/utils';
 
 export function OfferPage() {
-  const { id } = useParams();
+  const {id} = useParams();
   const offerExists = mockOffers.some((item) => item.id === id);
+  const offer = mockOffer;
+
+  // Хук вызывается безусловно (до любых return), как требует rules-of-hooks
+  useEffect(() => {
+    if (offerExists) {
+      document.title = `Six Cities - ${offer.title}`;
+    } else {
+      document.title = 'Six Cities - 404';
+    }
+  }, [offerExists, offer.title]);
 
   if (!offerExists) {
     return (
-      <div className="container" style={{ textAlign: 'center', padding: '100px 0' }}>
+      <div className="container" style={{textAlign: 'center', padding: '100px 0'}}>
         <h1>404 Not Found</h1>
         <p>Offer with id {id} not found</p>
         <Link to="/" className="button">Go to main page</Link>
@@ -17,14 +28,10 @@ export function OfferPage() {
     );
   }
 
-  const offer = mockOffer;
-  const roundedRating = Math.round(offer.rating);
-
   return (
     <>
       <title>Six Cities - {offer.title}</title>
-      
-      {/* Галерея */}
+
       <div className="container">
         <ul className="gallery" aria-label="Photos">
           {offer.images.slice(0, 6).map((image) => (
@@ -36,13 +43,12 @@ export function OfferPage() {
       </div>
 
       <div className="container offer__layout">
-        {/* Левая часть с информацией */}
         <div className="offer__head">
           {offer.isPremium && <span className="badge offer__badge">Premium</span>}
           <h1 className="offer__title">{offer.title}</h1>
           <div className="offer__rating">
             <div className="rating rating--large" aria-hidden="true">
-              <span className="rating__fill" style={{ '--rating': getRatingWidth(offer.rating) } as React.CSSProperties} />
+              <span className="rating__fill" style={{'--rating': getRatingWidth(offer.rating)} as React.CSSProperties} />
             </div>
             <span className="offer__rating-value">
               <span className="visually-hidden">Rating </span>{offer.rating}
@@ -59,18 +65,16 @@ export function OfferPage() {
           </ul>
         </div>
 
-        {/* Правая часть (кнопка избранного) */}
         <aside className="offer__aside" aria-label="Booking">
           <div className="offer-summary">
             <p className="offer-summary__price"><b>&euro;{offer.price}</b> / night</p>
             <button className={`bookmark offer-summary__bookmark ${offer.isFavorite ? 'bookmark--active' : ''}`} type="button" aria-pressed={offer.isFavorite}>
-              <svg aria-hidden="true"><use href="#icon-bookmark"></use></svg>
+              <svg aria-hidden="true"><use href="#icon-bookmark" /></svg>
               <span className="visually-hidden">{offer.isFavorite ? 'Remove from favorites' : 'Add to favorites'}</span>
             </button>
           </div>
         </aside>
 
-        {/* Детали: Что внутри и Хозяин */}
         <div className="offer__details">
           <section className="offer__section" aria-labelledby="goods-title">
             <h2 className="offer__section-title" id="goods-title">What&rsquo;s inside</h2>
@@ -88,7 +92,7 @@ export function OfferPage() {
                 <div className="host__avatar-wrapper">
                   <img className="host__avatar" src={offer.host.avatarUrl} width="74" height="74" alt="" />
                   {offer.host.isPro && (
-                    <svg className="host__pro-icon" aria-hidden="true"><use href="#icon-star"></use></svg>
+                    <svg className="host__pro-icon" aria-hidden="true"><use href="#icon-star" /></svg>
                   )}
                 </div>
                 <div>

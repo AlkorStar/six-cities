@@ -24,7 +24,7 @@ describe('Маршрутизация', () => {
   it('отрисовывает страницу 404 для неизвестного адреса', () => {
     const router = createMemoryRouter(routes, {initialEntries: ['/unknown-page']});
     render(<RouterProvider router={router} />);
-    expect(screen.getByText(/404 Not Found/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', {name: /404/i})).toBeInTheDocument();
   });
 
   it('приватный маршрут перенаправляет на /login', () => {

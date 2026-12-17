@@ -1,27 +1,36 @@
-import { Link } from 'react-router';
-import { OfferCard } from './components/offer-card/offer-card';
-import { mockOffers } from './mocks/offers';
-
-const CITIES = ['Paris', 'Cologne', 'Brussels', 'Amsterdam', 'Hamburg', 'Dusseldorf'];
+import {useEffect, useState} from 'react';
+import {Link} from 'react-router';
+import {OfferCard} from './components/offer-card/offer-card';
+import {mockOffers} from './mocks/offers';
+import {DELAY, CITIES, DEFAULT_CITY} from './constants';
+import {useDebouncedValue} from './hooks/use-debounced-value/use-debounced-value';
 
 function App() {
-  const offers = mockOffers;
-  const currentCity = 'Paris'; // Пока захардкодим, на этапе 6 перенесем в Redux
+  const [searchQuery, setSearchQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(searchQuery, DELAY);
+
+  useEffect(() => {
+    document.title = `Six Cities - ${DEFAULT_CITY}`;
+  }, []);
+
+  const filteredOffers = mockOffers.filter((offer) =>
+    offer.title.toLowerCase().includes(debouncedQuery.toLowerCase()),
+  );
 
   return (
     <>
+      <title>Six Cities - {DEFAULT_CITY}</title>
+
       <h1 className="visually-hidden">Cities</h1>
-      
-      {/* Список городов */}
       <nav className="cities" aria-label="Cities">
         <div className="container">
           <ul className="cities__list">
             {CITIES.map((city) => (
               <li key={city}>
-                <Link 
-                  className={`cities__link ${city === currentCity ? 'cities__link--active' : ''}`} 
+                <Link
+                  className={`cities__link ${city === DEFAULT_CITY ? 'cities__link--active' : ''}`}
                   to="/"
-                  aria-current={city === currentCity ? 'page' : undefined}
+                  aria-current={city === DEFAULT_CITY ? 'page' : undefined}
                 >
                   {city}
                 </Link>
@@ -32,35 +41,52 @@ function App() {
       </nav>
 
       <div className="container places-layout">
-        {/* Заглушка карты (потом заменим на Яндекс.Карты) */}
         <section className="places-layout__map" aria-label="Map">
           <div className="map">
             <span className="map__note">Здесь - Яндекс Карты</span>
           </div>
         </section>
 
-        {/* Список предложений */}
         <section className="places places-layout__list">
           <div className="places__head">
-            <h2 className="places__title">{offers.length} places to stay in {currentCity}</h2>
+            <h2 className="places__title">
+              {filteredOffers.length} places to stay in {DEFAULT_CITY}
+            </h2>
             <div className="places__tools">
               <label className="search">
                 <span className="visually-hidden">Search by title</span>
-                <svg className="search__icon" aria-hidden="true"><use href="#icon-search"></use></svg>
-                <input className="field search__input" type="search" placeholder="Search by title" />
+                <svg className="search__icon" aria-hidden="true">
+                  <use href="#icon-search" />
+                </svg>
+                <input
+                  className="field search__input"
+                  type="search"
+                  placeholder="Search by title"
+                  value={searchQuery}
+                  onChange={(evt) => {
+                    setSearchQuery(evt.target.value);
+                  }}
+                />
               </label>
               <div className="sort">
                 <span className="sort__caption">Sort by</span>
-                <button className="sort__current" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <button
+                  className="sort__current"
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                >
                   <span>Popular</span>
-                  <svg className="sort__arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+                  <svg className="sort__arrow" aria-hidden="true">
+                    <use href="#icon-arrow" />
+                  </svg>
                 </button>
               </div>
             </div>
           </div>
 
           <div className="places-grid">
-            {offers.map((offer) => (
+            {filteredOffers.map((offer) => (
               <OfferCard key={offer.id} offer={offer} />
             ))}
           </div>
