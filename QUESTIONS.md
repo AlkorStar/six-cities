@@ -50,6 +50,21 @@ function Parent() {
 в) `Parent cleanup 1` → `Child cleanup`
 
 **Проверка:**
+а) Как и предполагалось
+Parent render 0
+Child render
+Child effect
+Parent effect 0
+б) После клика на + тоже совпало
+Parent render 1
+Child render
+Parent cleanup 0
+Child cleanup
+Child effect
+Parent effect 1
+в) размонтировался как предполагалось
+Parent cleanup 1
+Child cleanup
 
 ---
 
@@ -61,7 +76,11 @@ function Parent() {
 В StrictMode при монтировании в режиме разработки React монтирует компонент, размонтирует и монтирует заново. Это делается для того, чтобы убедиться, что эффект делает за собой cleanup. Двойной запуск может показать две подписки, два таймера и так далее.
 
 **Проверка:**
-
+При монтировании эффекты и cleanup выполнились дважды
+sandbox.tsx:14 Parent render 0
+sandbox.tsx:14 Parent render 0
+sandbox.tsx:4 Child render
+sandbox.tsx:4 Child render
 ---
 
 ## 3. Два обновления подряд
@@ -118,7 +137,7 @@ function Timer() {
  вариант 1 решает проблему «изнутри» — не замыкает count вовсе; вариант 2 — «снаружи»: либо пересоздаёт эффект с новым замыканием (ценой рестарта таймера), либо хранит свежее значение в ref.
 
 **Проверка:**
-
+Ноль сменился на 1 и число на экране больше не менялось.
 ---
 
 ## 5. Объект в зависимостях
