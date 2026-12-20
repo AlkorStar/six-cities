@@ -81,6 +81,8 @@ sandbox.tsx:14 Parent render 0
 sandbox.tsx:14 Parent render 0
 sandbox.tsx:4 Child render
 sandbox.tsx:4 Child render
+
+Без cleanup в StrictMode было бы две карты.
 ---
 
 ## 3. Два обновления подряд

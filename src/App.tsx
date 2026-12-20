@@ -1,10 +1,11 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router';
 import {OfferCard} from './components/offer-card/offer-card';
 import {mockOffers} from './mocks/offers';
 import {DELAY, CITIES, DEFAULT_CITY} from './constants';
 import {useDebouncedValue} from './hooks/use-debounced-value/use-debounced-value';
 import {useMediaQuery} from './hooks/use-media-query/use-media-query';
+import {useYandexMap} from './hooks/use-yandex-map/use-yandex-map';
 
 const MOBILE_QUERY = '(max-width: 767px)';
 
@@ -22,6 +23,9 @@ function App() {
   const filteredOffers = mockOffers.filter((offer) =>
     offer.title.toLowerCase().includes(debouncedQuery.toLowerCase()),
   );
+
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const {error: mapError} = useYandexMap(mapContainerRef, DEFAULT_CITY, filteredOffers, activeOfferId);
 
   const handleOfferHover = (id: string | null) => {
     setActiveOfferId(id);
@@ -80,9 +84,11 @@ function App() {
 
         {(!isMobile || viewMode === 'map') && (
           <section className="places-layout__map" aria-label="Map">
-            <div className="map">
-              <span className="map__note">Здесь - Яндекс Карты</span>
-            </div>
+            {mapError ? (
+              <div className="map-error">{mapError}</div>
+            ) : (
+              <div className="map" ref={mapContainerRef} />
+            )}
           </section>
         )}
 
