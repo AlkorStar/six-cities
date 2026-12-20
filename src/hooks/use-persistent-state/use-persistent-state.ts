@@ -2,6 +2,9 @@ import {useCallback, useEffect, useState} from 'react';
 import {PREFIX} from '../../constants';
 
 type Validator<T> = (value: unknown) => value is T;
+type SetState<T> = (value: T | ((prev: T) => T)) => void;
+const isUpdater = <T>(value: T | ((prev: T) => T)): value is (prev: T) => T =>
+  typeof value === 'function';
 
 function getStorageKey(key: string): string {
   return `${PREFIX}-${key}`;
@@ -11,7 +14,7 @@ export function usePersistentState<T>(
   key: string,
   initialValue: T,
   validate: Validator<T>,
-): [T, (value: T) => void] {
+): [T, SetState<T>] {
   const storageKey = getStorageKey(key);
 
   const readValue = useCallback((): T => {
@@ -33,20 +36,22 @@ export function usePersistentState<T>(
   const [state, setState] = useState<T>(() => readValue());
   const [prevKey, setPrevKey] = useState<string>(key);
 
-  // При смене key — перечитываем значение (во время рендера, не в эффекте)
   if (key !== prevKey) {
     setPrevKey(key);
     setState(readValue());
   }
 
   const setPersistentState = useCallback(
-    (value: T) => {
-      setState(value);
-      try {
-        window.localStorage.setItem(storageKey, JSON.stringify(value));
-      } catch {
-        // Ошибка записи — не роняем приложение
-      }
+    (value: T | ((prev: T) => T)) => {
+      setState((prev) => {
+        const next: T = isUpdater(value) ? value(prev) : value;
+        try {
+          window.localStorage.setItem(storageKey, JSON.stringify(next));
+        } catch {
+          // Ошибка записи — не роняем приложение
+        }
+        return next;
+      });
     },
     [storageKey],
   );

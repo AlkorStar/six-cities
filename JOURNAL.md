@@ -214,3 +214,31 @@
 - Подхватывает изменения из другой вкладки (событие `storage`).
 - Не реагирует на событие `storage` с другим ключом.
 - При смене `key` не утаскивает чужой черновик.
+
+
+## H8 `useReviewForm`
+
+**PR:** `hook/use-review-form`
+
+**Что сделала:**
+- Написала редьюсер `reviewFormReducer` (чистая функция) в `src/hooks/use-review-form/review-form-reducer.ts`: конечный автомат `editing → submitting → success | error`, недопустимые переходы игнорируются.
+- Написала хук `useReviewForm(offerId)` в `src/hooks/use-review-form/use-review-form.ts`: `useReducer` для состояния формы, `usePersistentState` (H6) для черновика. `submit` вызывает `onSubmit`, при успехе сбрасывает форму и черновик, при ошибке сохраняет данные и ставит `error`.
+- Повторный `submit` во время `submitting` ничего не делает (нет двойной отправки).
+- Написаны 9 тестов на редьюсер и 5 тестов на хук.
+
+**Какой баг поймала (или какую ошибку сделала сначала):**
+1. `useReducer` не подхватывал `draft` из `usePersistentState` при восстановлении — `rating` оставался `0`. Причина: `setRating` и `setComment` в одном `act` перезаписывали друг друга, потому что `setDraft` не поддерживал функциональное обновление. Расширила `usePersistentState` до `SetState<T> = (value: T | ((prev: T) => T)) => void`, а в `useReviewForm` использовала `setDraft((prev) => ({...prev, rating}))`.
+2. `@typescript-eslint/no-unsafe-assignment` на `typeof value === 'function' ? value(prev) : value` — TypeScript не мог вывести тип. Добавила type guard `isUpdater`.
+
+**Как заметила:**
+Тест `черновик сохраняется в localStorage и восстанавливается` падал: `localStorage` содержал `{"rating":0,"comment":"draft text"}` вместо `{"rating":4,"comment":"draft text"}`.
+
+**Красный тест:**
+Тест `черновик сохраняется в localStorage и восстанавливается` — падал до фикса.
+
+**Как починила и почему именно так:**
+Расширила `usePersistentState` до функционального `setState` (как у `useState`), чтобы `setRating` и `setComment` не перезаписывали друг друга. В `useReviewForm` использовала `setDraft((prev) => ({...prev, rating}))` и `setDraft((prev) => ({...prev, comment}))`.
+
+**Что проверяют тесты (кроме обычного сценария):**
+- Редьюсер: все переходы, недопустимые переходы игнорируются, `SUBMIT_ERROR` сохраняет данные, `RESET` сбрасывает.
+- Хук: начальное состояние, успешная отправка и сброс, ошибка с сохранением данных, повторный `submit` во время `submitting`, черновик сохраняется в `localStorage` и восстанавливается.
