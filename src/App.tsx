@@ -4,10 +4,15 @@ import {OfferCard} from './components/offer-card/offer-card';
 import {mockOffers} from './mocks/offers';
 import {DELAY, CITIES, DEFAULT_CITY} from './constants';
 import {useDebouncedValue} from './hooks/use-debounced-value/use-debounced-value';
+import {useMediaQuery} from './hooks/use-media-query/use-media-query';
+
+const MOBILE_QUERY = '(max-width: 767px)';
 
 function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const isMobile = useMediaQuery(MOBILE_QUERY);
   const debouncedQuery = useDebouncedValue(searchQuery, DELAY);
 
   useEffect(() => {
@@ -46,61 +51,92 @@ function App() {
       </nav>
 
       <div className="container places-layout">
-        <section className="places-layout__map" aria-label="Map">
-          <div className="map">
-            <span className="map__note">Здесь - Яндекс Карты</span>
+        {isMobile && (
+          <div className="view-switch" role="radiogroup" aria-label="View">
+            <input
+              className="view-switch__input"
+              type="radio"
+              name="view"
+              id="view-list"
+              checked={viewMode === 'list'}
+              onChange={() => {
+                setViewMode('list');
+              }}
+            />
+            <label className="view-switch__label" htmlFor="view-list">List</label>
+            <input
+              className="view-switch__input"
+              type="radio"
+              name="view"
+              id="view-map"
+              checked={viewMode === 'map'}
+              onChange={() => {
+                setViewMode('map');
+              }}
+            />
+            <label className="view-switch__label" htmlFor="view-map">Map</label>
           </div>
-        </section>
+        )}
 
-        <section className="places places-layout__list">
-          <div className="places__head">
-            <h2 className="places__title">
-              {filteredOffers.length} places to stay in {DEFAULT_CITY}
-            </h2>
-            <div className="places__tools">
-              <label className="search">
-                <span className="visually-hidden">Search by title</span>
-                <svg className="search__icon" aria-hidden="true">
-                  <use href="#icon-search" />
-                </svg>
-                <input
-                  className="field search__input"
-                  type="search"
-                  placeholder="Search by title"
-                  value={searchQuery}
-                  onChange={(evt) => {
-                    setSearchQuery(evt.target.value);
-                  }}
-                />
-              </label>
-              <div className="sort">
-                <span className="sort__caption">Sort by</span>
-                <button
-                  className="sort__current"
-                  type="button"
-                  aria-haspopup="listbox"
-                  aria-expanded="false"
-                >
-                  <span>Popular</span>
-                  <svg className="sort__arrow" aria-hidden="true">
-                    <use href="#icon-arrow" />
+        {(!isMobile || viewMode === 'map') && (
+          <section className="places-layout__map" aria-label="Map">
+            <div className="map">
+              <span className="map__note">Здесь - Яндекс Карты</span>
+            </div>
+          </section>
+        )}
+
+        {(!isMobile || viewMode === 'list') && (
+          <section className="places places-layout__list">
+            <div className="places__head">
+              <h2 className="places__title">
+                {filteredOffers.length} places to stay in {DEFAULT_CITY}
+              </h2>
+              <div className="places__tools">
+                <label className="search">
+                  <span className="visually-hidden">Search by title</span>
+                  <svg className="search__icon" aria-hidden="true">
+                    <use href="#icon-search" />
                   </svg>
-                </button>
+                  <input
+                    className="field search__input"
+                    type="search"
+                    placeholder="Search by title"
+                    value={searchQuery}
+                    onChange={(evt) => {
+                      setSearchQuery(evt.target.value);
+                    }}
+                  />
+                </label>
+                <div className="sort">
+                  <span className="sort__caption">Sort by</span>
+                  <button
+                    className="sort__current"
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                  >
+                    <span>Popular</span>
+                    <svg className="sort__arrow" aria-hidden="true">
+                      <use href="#icon-arrow" />
+                    </svg>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="places-grid">
-            {filteredOffers.map((offer) => (
-              <OfferCard
-                key={offer.id}
-                offer={offer}
-                isActive={offer.id === activeOfferId}
-                onHover={handleOfferHover}
-              />
-            ))}
-          </div>
-        </section>
+            <div className="places-grid">
+              {filteredOffers.map((offer) => (
+                <OfferCard
+                  key={offer.id}
+                  offer={offer}
+                  isActive={offer.id === activeOfferId}
+                  onHover={handleOfferHover}
+                />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </>
   );
