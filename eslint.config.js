@@ -24,4 +24,10 @@ export default [
       'check-file/filename-naming-convention': 'off',
     },
   },
+  {
+    files: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      'max-nested-callbacks': 'off',
+    },
+  },
 ];
