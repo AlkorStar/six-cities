@@ -3,13 +3,17 @@ import {useParams, Link} from 'react-router';
 import {mockOffers} from '../../mocks/offers';
 import {mockOffer} from '../../mocks/offer';
 import {getRatingWidth, pluralize} from '../../utils/utils';
+import {ReviewForm} from '../../components/review-form/review-form';
+
+// Заглушка авторизации
+const checkIsAuth = () => true;
 
 export function OfferPage() {
   const {id} = useParams();
   const offerExists = mockOffers.some((item) => item.id === id);
   const offer = mockOffer;
+  const isAuth = checkIsAuth();
 
-  // Хук вызывается безусловно (до любых return), как требует rules-of-hooks
   useEffect(() => {
     if (offerExists) {
       document.title = `Six Cities - ${offer.title}`;
@@ -27,6 +31,15 @@ export function OfferPage() {
       </div>
     );
   }
+
+  const handleReviewSubmit = async (_data: {rating: number; comment: string}) => {
+    // Имитация запроса
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 500);
+    });
+    // Для демонстрации ошибки можно выбросить исключение:
+    // throw new Error('Server error');
+  };
 
   return (
     <>
@@ -104,6 +117,13 @@ export function OfferPage() {
                 <p>{offer.description}</p>
               </div>
             </div>
+          </section>
+
+          <section className="offer__section reviews" aria-labelledby="reviews-title">
+            <h2 className="offer__section-title" id="reviews-title">Reviews &middot; <span className="reviews__amount">0</span></h2>
+            {isAuth && (
+              <ReviewForm offerId={offer.id} onSubmit={handleReviewSubmit} />
+            )}
           </section>
         </div>
       </div>

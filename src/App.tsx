@@ -7,6 +7,7 @@ import {useDebouncedValue} from './hooks/use-debounced-value/use-debounced-value
 
 function App() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
   const debouncedQuery = useDebouncedValue(searchQuery, DELAY);
 
   useEffect(() => {
@@ -16,6 +17,10 @@ function App() {
   const filteredOffers = mockOffers.filter((offer) =>
     offer.title.toLowerCase().includes(debouncedQuery.toLowerCase()),
   );
+
+  const handleOfferHover = (id: string | null) => {
+    setActiveOfferId(id);
+  };
 
   return (
     <>
@@ -87,7 +92,12 @@ function App() {
 
           <div className="places-grid">
             {filteredOffers.map((offer) => (
-              <OfferCard key={offer.id} offer={offer} />
+              <OfferCard
+                key={offer.id}
+                offer={offer}
+                isActive={offer.id === activeOfferId}
+                onHover={handleOfferHover}
+              />
             ))}
           </div>
         </section>
