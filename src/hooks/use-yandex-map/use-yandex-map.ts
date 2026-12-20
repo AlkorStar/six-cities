@@ -40,13 +40,23 @@ export function loadYandexMapsScript(apiKey: string): Promise<YMapsApi> {
     script.src = `https://api-maps.yandex.ru/v3/?apikey=${apiKey}&lang=ru_RU`;
     script.async = true;
     script.onload = () => {
-      if (window.ymaps3) {
-        resolve(window.ymaps3);
+      const ymaps = window.ymaps3;
+      if (ymaps) {
+        ymaps.ready
+          .then(() => {
+            resolve(ymaps);
+          })
+          .catch(() => {
+            scriptPromise = null;
+            reject(new Error('Yandex Maps API not ready'));
+          });
       } else {
+        scriptPromise = null;
         reject(new Error('Yandex Maps API not loaded'));
       }
     };
     script.onerror = () => {
+      scriptPromise = null;
       reject(new Error('Failed to load Yandex Maps API'));
     };
     document.head.appendChild(script);
@@ -157,6 +167,7 @@ export function useYandexMap(
       } else {
         const content = document.createElement('div');
         content.className = `map__pin ${isActive ? 'map__pin--active' : ''}`;
+        content.innerHTML = '<svg aria-hidden="true"><use href="#icon-pin"></use></svg>';
         const marker = new ymaps.YMapMarker(
           {
             coordinates: [offer.location.longitude, offer.location.latitude],

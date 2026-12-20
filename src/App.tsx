@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useMemo, useState} from 'react';
 import {Link} from 'react-router';
 import {OfferCard} from './components/offer-card/offer-card';
 import {mockOffers} from './mocks/offers';
@@ -20,17 +20,17 @@ function App() {
     document.title = `Six Cities - ${DEFAULT_CITY}`;
   }, []);
 
-  const filteredOffers = mockOffers.filter((offer) =>
-    offer.title.toLowerCase().includes(debouncedQuery.toLowerCase()),
+  const filteredOffers = useMemo(
+    () => mockOffers.filter((offer) => offer.title.toLowerCase().includes(debouncedQuery.toLowerCase())),
+    [debouncedQuery],
   );
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  const {error: mapError} = useYandexMap(
-    mapContainerRef,
-    DEFAULT_CITY,
-    filteredOffers,
-    activeOfferId,
+  const cityOffers = useMemo(
+    () => filteredOffers.filter((offer) => offer.city.name === DEFAULT_CITY),
+    [filteredOffers],
   );
+  const {error: mapError} = useYandexMap(mapContainerRef, DEFAULT_CITY, cityOffers, activeOfferId);
 
   const handleOfferHover = (id: string | null) => {
     setActiveOfferId(id);
