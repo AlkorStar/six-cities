@@ -30,4 +30,13 @@ export default [
       'max-nested-callbacks': 'off',
     },
   },
+
+  {
+    files: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      'max-nested-callbacks': 'off',
+      'prefer-arrow-callback': 'off',
+      '@typescript-eslint/prefer-arrow-callback': 'off',
+    },
+  },
 ];
