@@ -310,6 +310,7 @@ const status = useSyncExternalStore(subscribe, getSnapshot);
 Вы записали значение в `localStorage` во вкладке А. Придёт ли событие `storage` во вкладку А? Во вкладку Б того же origin (протокол + домен + порт)? А во вкладку другого origin, например `b.example.com` вместо `a.example.com`? Как это влияет на ваш `usePersistentState`?
 
 **Мой ответ:**
+В ту же вкладку не придет, но во вкладку Б того же origin придет. В другой origin не придет. Для `usePersistentState` это значит, что для вкладок того же приложения произойдет событие `storage` и обновится состояние.
 
 **Проверка:**
 
