@@ -25,7 +25,12 @@ function App() {
   );
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  const {error: mapError} = useYandexMap(mapContainerRef, DEFAULT_CITY, filteredOffers, activeOfferId);
+  const {error: mapError} = useYandexMap(
+    mapContainerRef,
+    DEFAULT_CITY,
+    filteredOffers,
+    activeOfferId,
+  );
 
   const handleOfferHover = (id: string | null) => {
     setActiveOfferId(id);
