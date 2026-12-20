@@ -2,6 +2,8 @@ import {useEffect} from 'react';
 import {useParams, Link} from 'react-router';
 import {mockOffers} from '../../mocks/offers';
 import {mockOffer} from '../../mocks/offer';
+import {ReviewList} from '../../components/review-list/review-list';
+import {mockReviews} from '../../mocks/reviews';
 import {getRatingWidth, pluralize} from '../../utils/utils';
 import {ReviewForm} from '../../components/review-form/review-form';
 
@@ -119,12 +121,10 @@ export function OfferPage() {
             </div>
           </section>
 
-          <section className="offer__section reviews" aria-labelledby="reviews-title">
-            <h2 className="offer__section-title" id="reviews-title">Reviews &middot; <span className="reviews__amount">0</span></h2>
-            {isAuth && (
-              <ReviewForm offerId={offer.id} onSubmit={handleReviewSubmit} />
-            )}
-          </section>
+          <ReviewList reviews={mockReviews} />
+          {isAuth && (
+            <ReviewForm offerId={offer.id} onSubmit={handleReviewSubmit} />
+          )}
         </div>
       </div>
     </>
