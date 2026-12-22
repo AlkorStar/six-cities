@@ -345,20 +345,22 @@
 **PR:** `stage-5/nearby`
 
 **Что сделала:**
-- В `OfferPage` добавила `nearbyOffers` (3 соседних из `mockOffers`, кроме текущего, того же города) и `offersForMap` (3 соседних + текущий).
-- Подключила `useYandexMap` для карты соседних: текущий — оранжевый маркер (`activeOfferId = offer.id`), соседние — синие.
-- Под картой — 3 карточки `OfferCard` (без `onHover`, чтобы цвет не менял).
-- Заменила `useRef` для контейнера карты на `useState` (callback ref `ref={setMapContainer}`), а `useYandexMap` принимает `container: HTMLElement | null` вместо `containerRef` — чтобы карта создавалась при переключении «List / Map» на телефоне (когда контейнер появляется/исчезает в DOM).
+- В `src/mocks/offers.ts` добавлены ещё 4 предложения (id 5, 6 — Париж; id 7, 8 — Амстердам), чтобы в каждом городе было 4 предложения (текущее + 3 соседних).
+- В `OfferPage` `nearbyOffers` — фильтр по городу (`item.city.name === offer.city.name`) и `item.id !== offer.id`, затем `.slice(0, 3)` — 3 соседних предложения.
+- `offersForMap` — 3 соседних + текущее (для карты: текущее — оранжевый маркер, соседние — синие).
+- Под картой — 3 карточки `OfferCard` (без `onHover`).
+- Заменён `useRef` для контейнера карты на `useState` + callback ref (`ref={setMapContainer}`), `useYandexMap` принимает `container: HTMLElement | null` — чтобы карта создавалась при переключении «List / Map» на телефоне.
 - В `loadYandexMapsScript` — ожидание `ymaps3.ready`, сброс `scriptPromise` при ошибке.
 - Маркеры с SVG-иконкой (`<svg><use href="#icon-pin"></use></svg>`).
-- `filteredOffers` мемоизирован через `useMemo`, для карты — фильтр по городу (`cityOffers`).
+- `filteredOffers` в `App.tsx` мемоизирован через `useMemo`, для карты — фильтр по городу (`cityOffers`).
 
 **Какой баг поймала (или какую ошибку сделала сначала):**
 1. Карта в мобильном режиме не создавалась при переключении на «Map» — `useRef` для контейнера не менялся (объект ref тот же), эффект не перезапускался. Заменила на `useState` + callback ref.
 2. Маркеры были невидимы — `content` маркера был пустым `<div class="map__pin">` без SVG. Добавила SVG-иконку.
 3. Карта «прыгала» при наведении на карточку — `filteredOffers` пересоздавался. Мемоизировала через `useMemo`.
 4. `Failed to load Yandex Maps API` при старте — `scriptPromise` не сбрасывался при ошибке и не ждал `ymaps3.ready`.
-5. `@typescript-eslint/no-non-null-assertion` на `window.ymaps3!` — сохранила в локальную переменную `const ymaps = window.ymaps3`.
+5. `no-non-null-assertion` на `window.ymaps3!` — сохранила в локальную переменную.
+6. Соседних было только 1 — в `mockOffers` было по 2 предложения в городе. Добавила ещё по 2 в Париж и Амстердам.
 
 **Что проверяют тесты (кроме обычного сценария):**
 - `useYandexMap` — 6 тестов: карта создаётся один раз, `destroy` при размонтировании, смена города меняет центр, смена `activeOfferId` обновляет маркеры, ошибка при отсутствии ключа, скрипт грузится один раз.
