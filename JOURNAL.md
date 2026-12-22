@@ -365,3 +365,37 @@
 **Что проверяют тесты (кроме обычного сценария):**
 - `useYandexMap` — 6 тестов: карта создаётся один раз, `destroy` при размонтировании, смена города меняет центр, смена `activeOfferId` обновляет маркеры, ошибка при отсутствии ключа, скрипт грузится один раз.
 - `ReviewList` — 4 теста: число в заголовке, лимит 10, сортировка по дате, формат `April 2019`.
+
+## Этап 6. Redux: город и сортировка
+
+**PR:** `stage-6/redux`
+
+**Что сделала:**
+- Установила `@reduxjs/toolkit` и `react-redux`.
+- Создала store (`src/store/index.ts`) через `configureStore`: slice города (`city-slice.ts`) и slice предложений (`offers-slice.ts`).
+- `city-slice`: начальное состояние — `DEFAULT_CITY` (Paris), действие `changeCity`.
+- `offers-slice`: начальное состояние — пустой массив, действие `setOffers`.
+- Создала `src/store/sorting.ts`: `SortType` (as const), `SORT_OPTIONS`, `sortOffers` (4 варианта: Popular, Price low to high, Price high to low, Top rated first).
+- Селекторы (`src/store/selectors.ts`): `selectCity`, `selectOffers`.
+- Подключила `Provider` в `main.tsx`.
+- В `App.tsx`: города переключаются через `changeCity` (клик по городу), `filteredOffers` фильтрует по городу и поиску, сортировка через `sortOffers`, меню сортировки (открытие/выбор), карта получает `filteredOffers` (только выбранный город).
+- Тесты: `city-slice.test.ts` (2), `offers-slice.test.ts` (2), `sorting.test.ts` (4).
+
+**Какой баг поймала (или какую ошибку сделала сначала):**
+1. `jsx-a11y/click-events-have-key-events` на `<li>` с `onClick` в меню сортировки — заменила на `<button>` внутри `<li>`.
+2. `routes.test.tsx` падал с `could not find react-redux context value` — обернула `RouterProvider` в `<Provider store={store}>` в тестах.
+
+**Как заметила:**
+При запуске `npm run lint` и `npm test`.
+
+**Красный тест:**
+Тесты `city-slice.test.ts` (смена города), `offers-slice.test.ts` (заполнение списка), `sorting.test.ts` (4 варианта сортировки) — падают, если убрать логику.
+
+**Как починила и почему именно так:**
+- Для `jsx-a11y` — заменила `<li onClick>` на `<button>` внутри `<li>` (семантически правильно и доступно с клавиатуры).
+- Для `routes.test.tsx` — обернула в `<Provider store={store}>`.
+
+**Что проверяют тесты (кроме обычного сценария):**
+- `citySlice`: начальное состояние — `DEFAULT_CITY`, `changeCity` меняет город.
+- `offersSlice`: начальное состояние — пустой массив, `setOffers` заполняет список.
+- `sortOffers`: Popular (как есть), Price low to high, Price high to low, Top rated first.
