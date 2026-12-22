@@ -1,4 +1,4 @@
-import {useEffect, useRef, useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {Link} from 'react-router';
 import {OfferCard} from './components/offer-card/offer-card';
 import {mockOffers} from './mocks/offers';
@@ -13,6 +13,7 @@ function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const debouncedQuery = useDebouncedValue(searchQuery, DELAY);
 
@@ -21,16 +22,19 @@ function App() {
   }, []);
 
   const filteredOffers = useMemo(
-    () => mockOffers.filter((offer) => offer.title.toLowerCase().includes(debouncedQuery.toLowerCase())),
+    () =>
+      mockOffers.filter((offer) =>
+        offer.title.toLowerCase().includes(debouncedQuery.toLowerCase()),
+      ),
     [debouncedQuery],
   );
 
-  const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const cityOffers = useMemo(
     () => filteredOffers.filter((offer) => offer.city.name === DEFAULT_CITY),
     [filteredOffers],
   );
-  const {error: mapError} = useYandexMap(mapContainerRef, DEFAULT_CITY, cityOffers, activeOfferId);
+
+  const {error: mapError} = useYandexMap(mapContainer, DEFAULT_CITY, cityOffers, activeOfferId);
 
   const handleOfferHover = (id: string | null) => {
     setActiveOfferId(id);
@@ -92,7 +96,7 @@ function App() {
             {mapError ? (
               <div className="map-error">{mapError}</div>
             ) : (
-              <div className="map" ref={mapContainerRef} />
+              <div className="map" ref={setMapContainer} />
             )}
           </section>
         )}

@@ -1,13 +1,15 @@
-import {useEffect} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {useParams, Link} from 'react-router';
 import {mockOffers} from '../../mocks/offers';
 import {mockOffer} from '../../mocks/offer';
-import {ReviewList} from '../../components/review-list/review-list';
 import {mockReviews} from '../../mocks/reviews';
 import {getRatingWidth, pluralize} from '../../utils/utils';
+import {ReviewList} from '../../components/review-list/review-list';
 import {ReviewForm} from '../../components/review-form/review-form';
+import {OfferCard} from '../../components/offer-card/offer-card';
+import {useYandexMap} from '../../hooks/use-yandex-map/use-yandex-map';
+import type {OfferPreview} from '../../types';
 
-// Заглушка авторизации
 const checkIsAuth = () => true;
 
 export function OfferPage() {
@@ -15,6 +17,27 @@ export function OfferPage() {
   const offerExists = mockOffers.some((item) => item.id === id);
   const offer = mockOffer;
   const isAuth = checkIsAuth();
+
+  const nearbyOffers = useMemo(
+    () =>
+      mockOffers
+        .filter((item) => item.id !== offer.id && item.city.name === offer.city.name)
+        .slice(0, 3),
+    [offer.id, offer.city.name],
+  );
+
+  const offersForMap: OfferPreview[] = useMemo(
+    () => [...nearbyOffers, {...offer, previewImage: ''}],
+    [nearbyOffers, offer],
+  );
+
+  const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
+  const {error: mapError} = useYandexMap(
+    mapContainer,
+    offer.city.name,
+    offersForMap,
+    offer.id,
+  );
 
   useEffect(() => {
     if (offerExists) {
@@ -35,12 +58,9 @@ export function OfferPage() {
   }
 
   const handleReviewSubmit = async (_data: {rating: number; comment: string}) => {
-    // Имитация запроса
     await new Promise<void>((resolve) => {
       setTimeout(resolve, 500);
     });
-    // Для демонстрации ошибки можно выбросить исключение:
-    // throw new Error('Server error');
   };
 
   return (
@@ -127,6 +147,23 @@ export function OfferPage() {
           )}
         </div>
       </div>
+
+      <section className="container offer__map" aria-label="Map of places nearby">
+        {mapError ? (
+          <div className="map-error">{mapError}</div>
+        ) : (
+          <div className="map" ref={setMapContainer} />
+        )}
+      </section>
+
+      <section className="container near-places" aria-labelledby="near-title">
+        <h2 className="near-places__title" id="near-title">Other places in the neighbourhood</h2>
+        <div className="places-grid near-places__list">
+          {nearbyOffers.map((nearby) => (
+            <OfferCard key={nearby.id} offer={nearby} />
+          ))}
+        </div>
+      </section>
     </>
   );
 }

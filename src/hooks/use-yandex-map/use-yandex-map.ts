@@ -69,7 +69,7 @@ interface UseYandexMapResult {
 }
 
 export function useYandexMap(
-  containerRef: React.RefObject<HTMLElement | null>,
+  container: HTMLElement | null,
   cityName: string,
   offers: OfferPreview[],
   activeOfferId: string | null,
@@ -87,7 +87,6 @@ export function useYandexMap(
     if (!apiKey) {
       return () => undefined;
     }
-    const container = containerRef.current;
     if (!container) {
       return () => undefined;
     }
@@ -96,11 +95,11 @@ export function useYandexMap(
 
     loadYandexMapsScript(apiKey)
       .then((ymaps) => {
-        if (cancelled || !containerRef.current) {
+        if (cancelled) {
           return;
         }
         ymapsRef.current = ymaps;
-        const map = new ymaps.YMap(containerRef.current, {
+        const map = new ymaps.YMap(container, {
           location: {center: [2.351499, 48.85661], zoom: 13},
         });
         map.addChild(new ymaps.YMapDefaultSchemeLayer({}));
@@ -127,7 +126,7 @@ export function useYandexMap(
       ymapsRef.current = null;
       setMapReady(false);
     };
-  }, [containerRef, apiKey]);
+  }, [container, apiKey]);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current || !offers.length) {

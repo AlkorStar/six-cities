@@ -73,9 +73,8 @@ describe('loadYandexMapsScript', () => {
 describe('useYandexMap', () => {
   it('создаёт карту один раз', async () => {
     const container = document.createElement('div');
-    const ref = {current: container};
 
-    renderHook(() => useYandexMap(ref, 'Paris', mockOffers, null));
+    renderHook(() => useYandexMap(container, 'Paris', mockOffers, null));
 
     await vi.waitFor(() => {
       expect(mockYMap).toHaveBeenCalledTimes(1);
@@ -84,9 +83,8 @@ describe('useYandexMap', () => {
 
   it('вызывает destroy при размонтировании', async () => {
     const container = document.createElement('div');
-    const ref = {current: container};
 
-    const {unmount} = renderHook(() => useYandexMap(ref, 'Paris', mockOffers, null));
+    const {unmount} = renderHook(() => useYandexMap(container, 'Paris', mockOffers, null));
 
     await vi.waitFor(() => {
       expect(mockYMap).toHaveBeenCalled();
@@ -101,10 +99,9 @@ describe('useYandexMap', () => {
 
   it('меняет центр при смене города, не создаёт карту заново', async () => {
     const container = document.createElement('div');
-    const ref = {current: container};
 
     const {rerender} = renderHook(
-      ({city}) => useYandexMap(ref, city, mockOffers, null),
+      ({city}) => useYandexMap(container, city, mockOffers, null),
       {initialProps: {city: 'Paris'}},
     );
 
@@ -122,10 +119,9 @@ describe('useYandexMap', () => {
 
   it('обновляет маркеры при смене activeOfferId', async () => {
     const container = document.createElement('div');
-    const ref = {current: container};
 
     const {rerender} = renderHook(
-      ({activeId}) => useYandexMap(ref, 'Paris', mockOffers, activeId),
+      ({activeId}) => useYandexMap(container, 'Paris', mockOffers, activeId),
       {initialProps: {activeId: null as string | null}},
     );
 
@@ -143,9 +139,8 @@ describe('useYandexMap', () => {
   it('показывает ошибку, если ключ не задан', async () => {
     vi.stubEnv('VITE_YANDEX_MAPS_KEY', '');
     const container = document.createElement('div');
-    const ref = {current: container};
 
-    const {result} = renderHook(() => useYandexMap(ref, 'Paris', mockOffers, null));
+    const {result} = renderHook(() => useYandexMap(container, 'Paris', mockOffers, null));
 
     await vi.waitFor(() => {
       expect(result.current.error).toBeTruthy();
