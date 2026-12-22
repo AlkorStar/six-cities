@@ -1,61 +1,85 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Link} from 'react-router';
+import {useDispatch, useSelector} from 'react-redux';
 import {OfferCard} from './components/offer-card/offer-card';
 import {mockOffers} from './mocks/offers';
-import {DELAY, CITIES, DEFAULT_CITY} from './constants';
+import {DELAY, CITIES} from './constants';
 import {useDebouncedValue} from './hooks/use-debounced-value/use-debounced-value';
 import {useMediaQuery} from './hooks/use-media-query/use-media-query';
 import {useYandexMap} from './hooks/use-yandex-map/use-yandex-map';
+import {changeCity} from './store/slices/city-slice';
+import {setOffers} from './store/slices/offers-slice';
+import {selectCity, selectOffers} from './store/selectors';
+import {sortOffers, SortType, SORT_OPTIONS} from './store/sorting';
 
 const MOBILE_QUERY = '(max-width: 767px)';
 
 function App() {
+  const dispatch = useDispatch();
+  const city = useSelector(selectCity);
+  const offers = useSelector(selectOffers);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
+  const [sortType, setSortType] = useState<SortType>(SortType.Popular);
+  const [sortOpen, setSortOpen] = useState(false);
+
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const debouncedQuery = useDebouncedValue(searchQuery, DELAY);
 
   useEffect(() => {
-    document.title = `Six Cities - ${DEFAULT_CITY}`;
-  }, []);
+    dispatch(setOffers(mockOffers));
+  }, [dispatch]);
 
-  const filteredOffers = useMemo(
-    () =>
-      mockOffers.filter((offer) =>
-        offer.title.toLowerCase().includes(debouncedQuery.toLowerCase()),
-      ),
-    [debouncedQuery],
-  );
+  useEffect(() => {
+    document.title = `Six Cities - ${city}`;
+  }, [city]);
 
-  const cityOffers = useMemo(
-    () => filteredOffers.filter((offer) => offer.city.name === DEFAULT_CITY),
-    [filteredOffers],
-  );
+  const filteredOffers = useMemo(() => {
+    const byCity = offers.filter((offer) => offer.city.name === city);
+    const byQuery = byCity.filter((offer) =>
+      offer.title.toLowerCase().includes(debouncedQuery.toLowerCase()),
+    );
+    return sortOffers(byQuery, sortType);
+  }, [offers, city, debouncedQuery, sortType]);
 
-  const {error: mapError} = useYandexMap(mapContainer, DEFAULT_CITY, cityOffers, activeOfferId);
+  const {error: mapError} = useYandexMap(mapContainer, city, filteredOffers, activeOfferId);
 
   const handleOfferHover = (id: string | null) => {
     setActiveOfferId(id);
   };
 
+  const handleCityClick = (nextCity: string) => {
+    dispatch(changeCity(nextCity));
+    setActiveOfferId(null);
+  };
+
+  const handleSortSelect = (nextSort: SortType) => {
+    setSortType(nextSort);
+    setSortOpen(false);
+  };
+
   return (
     <>
-      <title>Six Cities - {DEFAULT_CITY}</title>
+      <title>Six Cities - {city}</title>
 
       <h1 className="visually-hidden">Cities</h1>
       <nav className="cities" aria-label="Cities">
         <div className="container">
           <ul className="cities__list">
-            {CITIES.map((city) => (
-              <li key={city}>
+            {CITIES.map((cityName) => (
+              <li key={cityName}>
                 <Link
-                  className={`cities__link ${city === DEFAULT_CITY ? 'cities__link--active' : ''}`}
+                  className={`cities__link ${cityName === city ? 'cities__link--active' : ''}`}
                   to="/"
-                  aria-current={city === DEFAULT_CITY ? 'page' : undefined}
+                  aria-current={cityName === city ? 'page' : undefined}
+                  onClick={() => {
+                    handleCityClick(cityName);
+                  }}
                 >
-                  {city}
+                  {cityName}
                 </Link>
               </li>
             ))}
@@ -105,7 +129,7 @@ function App() {
           <section className="places places-layout__list">
             <div className="places__head">
               <h2 className="places__title">
-                {filteredOffers.length} places to stay in {DEFAULT_CITY}
+                {filteredOffers.length} places to stay in {city}
               </h2>
               <div className="places__tools">
                 <label className="search">
@@ -123,19 +147,37 @@ function App() {
                     }}
                   />
                 </label>
-                <div className="sort">
+                <div className={`sort ${sortOpen ? 'sort--opened' : ''}`}>
                   <span className="sort__caption">Sort by</span>
                   <button
                     className="sort__current"
                     type="button"
                     aria-haspopup="listbox"
-                    aria-expanded="false"
+                    aria-expanded={sortOpen}
+                    onClick={() => {
+                      setSortOpen((open) => !open);
+                    }}
                   >
-                    <span>Popular</span>
+                    <span>{SORT_OPTIONS.find((opt) => opt.value === sortType)?.label ?? 'Popular'}</span>
                     <svg className="sort__arrow" aria-hidden="true">
                       <use href="#icon-arrow" />
                     </svg>
                   </button>
+                  <ul className="sort__list" role="listbox">
+                    {SORT_OPTIONS.map((opt) => (
+                      <li key={opt.value} role="option" aria-selected={opt.value === sortType}>
+                        <button
+                          type="button"
+                          className={`sort__option ${opt.value === sortType ? 'sort__option--active' : ''}`}
+                          onClick={() => {
+                            handleSortSelect(opt.value);
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
             </div>
