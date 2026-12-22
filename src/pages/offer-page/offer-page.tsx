@@ -1,4 +1,4 @@
-import {useEffect, useRef} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {useParams, Link} from 'react-router';
 import {mockOffers} from '../../mocks/offers';
 import {mockOffer} from '../../mocks/offer';
@@ -10,7 +10,6 @@ import {OfferCard} from '../../components/offer-card/offer-card';
 import {useYandexMap} from '../../hooks/use-yandex-map/use-yandex-map';
 import type {OfferPreview} from '../../types';
 
-// Заглушка авторизации (на Этапе 7 заменим на Redux)
 const checkIsAuth = () => true;
 
 export function OfferPage() {
@@ -19,15 +18,22 @@ export function OfferPage() {
   const offer = mockOffer;
   const isAuth = checkIsAuth();
 
-  const nearbyOffers = mockOffers.filter((item) => item.id !== offer.id).slice(0, 3);
-  const offersForMap: OfferPreview[] = [
-    ...nearbyOffers,
-    {...offer, previewImage: ''},
-  ];
+  const nearbyOffers = useMemo(
+    () =>
+      mockOffers
+        .filter((item) => item.id !== offer.id && item.city.name === offer.city.name)
+        .slice(0, 3),
+    [offer.id, offer.city.name],
+  );
 
-  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const offersForMap: OfferPreview[] = useMemo(
+    () => [...nearbyOffers, {...offer, previewImage: ''}],
+    [nearbyOffers, offer],
+  );
+
+  const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
   const {error: mapError} = useYandexMap(
-    mapContainerRef,
+    mapContainer,
     offer.city.name,
     offersForMap,
     offer.id,
@@ -146,7 +152,7 @@ export function OfferPage() {
         {mapError ? (
           <div className="map-error">{mapError}</div>
         ) : (
-          <div className="map" ref={mapContainerRef} />
+          <div className="map" ref={setMapContainer} />
         )}
       </section>
 
