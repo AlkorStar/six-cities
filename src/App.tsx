@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {Link} from 'react-router';
 import {useDispatch, useSelector} from 'react-redux';
 import {OfferCard} from './components/offer-card/offer-card';
@@ -7,6 +7,8 @@ import {DELAY, CITIES} from './constants';
 import {useDebouncedValue} from './hooks/use-debounced-value/use-debounced-value';
 import {useMediaQuery} from './hooks/use-media-query/use-media-query';
 import {useYandexMap} from './hooks/use-yandex-map/use-yandex-map';
+import {useOutsideClick} from './hooks/use-outside-click/use-outside-click';
+import {useKeydown} from './hooks/use-keydown/use-keydown';
 import {changeCity} from './store/slices/city-slice';
 import {setOffers} from './store/slices/offers-slice';
 import {selectCity, selectOffers} from './store/selectors';
@@ -25,6 +27,9 @@ function App() {
   const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
   const [sortType, setSortType] = useState<SortType>(SortType.Popular);
   const [sortOpen, setSortOpen] = useState(false);
+  const [focusedIndex, setFocusedIndex] = useState(0);
+
+  const sortRef = useRef<HTMLDivElement | null>(null);
 
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const debouncedQuery = useDebouncedValue(searchQuery, DELAY);
@@ -36,6 +41,24 @@ function App() {
   useEffect(() => {
     document.title = `Six Cities - ${city}`;
   }, [city]);
+
+  useOutsideClick(sortRef, () => {
+    setSortOpen(false);
+  }, sortOpen);
+  useKeydown('Escape', () => {
+    setSortOpen(false);
+  }, sortOpen);
+  useKeydown('ArrowDown', () => {
+    setFocusedIndex((idx) => (idx + 1) % SORT_OPTIONS.length);
+  }, sortOpen);
+  useKeydown('ArrowUp', () => {
+    setFocusedIndex((idx) => (idx - 1 + SORT_OPTIONS.length) % SORT_OPTIONS.length);
+  }, sortOpen);
+  useKeydown('Enter', () => {
+    const option = SORT_OPTIONS[focusedIndex];
+    setSortType(option.value);
+    setSortOpen(false);
+  }, sortOpen);
 
   const filteredOffers = useMemo(() => {
     const byCity = offers.filter((offer) => offer.city.name === city);
@@ -147,7 +170,7 @@ function App() {
                     }}
                   />
                 </label>
-                <div className={`sort ${sortOpen ? 'sort--opened' : ''}`}>
+                <div className={`sort ${sortOpen ? 'sort--opened' : ''}`} ref={sortRef}>
                   <span className="sort__caption">Sort by</span>
                   <button
                     className="sort__current"
@@ -164,8 +187,13 @@ function App() {
                     </svg>
                   </button>
                   <ul className="sort__list" role="listbox">
-                    {SORT_OPTIONS.map((opt) => (
-                      <li key={opt.value} role="option" aria-selected={opt.value === sortType}>
+                    {SORT_OPTIONS.map((opt, index) => (
+                      <li
+                        key={opt.value}
+                        role="option"
+                        aria-selected={opt.value === sortType}
+                        className={index === focusedIndex ? 'sort__option--focused' : ''}
+                      >
                         <button
                           type="button"
                           className={`sort__option ${opt.value === sortType ? 'sort__option--active' : ''}`}

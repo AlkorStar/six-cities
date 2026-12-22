@@ -399,3 +399,33 @@
 - `citySlice`: начальное состояние — `DEFAULT_CITY`, `changeCity` меняет город.
 - `offersSlice`: начальное состояние — пустой массив, `setOffers` заполняет список.
 - `sortOffers`: Popular (как есть), Price low to high, Price high to low, Top rated first.
+
+
+## H3 `useOutsideClick`, `useKeydown`
+
+**PR:** `hook/use-outside-click-keydown`
+
+**Что сделала:**
+- Написала хуки `useOutsideClick(ref, handler, isActive)` и `useKeydown(key, handler, isActive)` в `src/hooks/use-outside-click/` и `src/hooks/use-keydown/`.
+- Подписки на `document` (`mousedown` и `keydown`) создаются только при `isActive = true`, cleanup при закрытии/размонтировании.
+- Актуальный `handler` хранится в `ref` (обновляется в `useEffect`), чтобы новый `handler` на каждом рендере не пересоздавал подписку.
+- Подключила в `App.tsx`: меню сортировки закрывается по клику снаружи и по Escape, стрелки вверх/вниз двигают выделение (`focusedIndex`), Enter выбирает пункт.
+- Написала 4 теста для `useOutsideClick` и 4 для `useKeydown`.
+
+**Какой баг поймала (или какую ошибку сделала сначала):**
+1. `consistent-return` на `if (!isActive) return;` — линтер требовал, чтобы все ветки эффекта возвращали одно и то же. Заменила на `return () => undefined;`.
+2. Опечатка в имени файла теста: `se-keydown.test.ts` → `use-keydown.test.ts`.
+
+**Как заметила:**
+При запуске `npm run lint` и `npm test`.
+
+**Красный тест:**
+Тест `не подписывается, если isActive = false` — если убрать проверку `isActive`, тест падает.
+
+**Как починила и почему именно так:**
+- `return () => undefined;` — чтобы тип возвращаемого значения эффекта был `() => void`.
+- Переименовала тест.
+
+**Что проверяют тесты (кроме обычного сценария):**
+- `useOutsideClick`: клик снаружи вызывает `handler`, клик внутри — нет, `isActive = false` — не подписывается, новый `handler` не пересоздаёт подписку.
+- `useKeydown`: нужная клавиша вызывает `handler`, другая — нет, `isActive = false` — не подписывается, новый `handler` не пересоздаёт подписку.
