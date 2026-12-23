@@ -1,15 +1,13 @@
-import {useEffect, useRef} from 'react';
+import {useEffect, useEffectEvent} from 'react';
 
 export function useKeydown(
   key: string,
   handler: (evt: KeyboardEvent) => void,
   isActive: boolean,
 ): void {
-  const handlerRef = useRef(handler);
-
-  useEffect(() => {
-    handlerRef.current = handler;
-  }, [handler]);
+  const onKey = useEffectEvent((evt: KeyboardEvent) => {
+    handler(evt);
+  });
 
   useEffect(() => {
     if (!isActive) {
@@ -18,7 +16,7 @@ export function useKeydown(
 
     const handleKeyDown = (evt: KeyboardEvent) => {
       if (evt.key === key) {
-        handlerRef.current(evt);
+        onKey(evt);
       }
     };
 

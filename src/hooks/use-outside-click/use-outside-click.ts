@@ -1,15 +1,13 @@
-import {useEffect, useRef} from 'react';
+import {useEffect, useEffectEvent} from 'react';
 
 export function useOutsideClick(
   ref: React.RefObject<HTMLElement | null>,
   handler: () => void,
   isActive: boolean,
 ): void {
-  const handlerRef = useRef(handler);
-
-  useEffect(() => {
-    handlerRef.current = handler;
-  }, [handler]);
+  const onOutsideClick = useEffectEvent(() => {
+    handler();
+  });
 
   useEffect(() => {
     if (!isActive) {
@@ -19,7 +17,7 @@ export function useOutsideClick(
     const handleMouseDown = (evt: MouseEvent) => {
       const element = ref.current;
       if (element && evt.target instanceof Node && !element.contains(evt.target)) {
-        handlerRef.current();
+        onOutsideClick();
       }
     };
 
