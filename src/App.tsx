@@ -9,6 +9,7 @@ import {useMediaQuery} from './hooks/use-media-query/use-media-query';
 import {useYandexMap} from './hooks/use-yandex-map/use-yandex-map';
 import {useOutsideClick} from './hooks/use-outside-click/use-outside-click';
 import {useKeydown} from './hooks/use-keydown/use-keydown';
+import {useUrlState} from './hooks/use-url-state/use-url-state';
 import {changeCity} from './store/slices/city-slice';
 import {setOffers} from './store/slices/offers-slice';
 import {selectCity, selectOffers} from './store/selectors';
@@ -21,17 +22,28 @@ function App() {
   const city = useSelector(selectCity);
   const offers = useSelector(selectOffers);
 
-  const [searchQuery, setSearchQuery] = useState('');
   const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
-  const [sortType, setSortType] = useState<SortType>(SortType.Popular);
   const [sortOpen, setSortOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(0);
 
   const sortRef = useRef<HTMLDivElement | null>(null);
 
   const isMobile = useMediaQuery(MOBILE_QUERY);
+
+  const [sortType, setSortType] = useUrlState<SortType>(
+    'sort',
+    SortType.Popular,
+    (raw) => SORT_OPTIONS.find((opt) => opt.value === raw)?.value ?? SortType.Popular,
+  );
+
+  const [searchQuery, setSearchQuery] = useUrlState(
+    'q',
+    '',
+    (raw) => raw ?? '',
+  );
+
   const debouncedQuery = useDebouncedValue(searchQuery, DELAY);
 
   useEffect(() => {
@@ -82,6 +94,10 @@ function App() {
   const handleSortSelect = (nextSort: SortType) => {
     setSortType(nextSort);
     setSortOpen(false);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value, {replace: true});
   };
 
   return (
@@ -166,7 +182,7 @@ function App() {
                     placeholder="Search by title"
                     value={searchQuery}
                     onChange={(evt) => {
-                      setSearchQuery(evt.target.value);
+                      handleSearchChange(evt.target.value);
                     }}
                   />
                 </label>
