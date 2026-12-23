@@ -1,4 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
+import {ViewTransition, useDeferredValue} from 'react';
 import {Link} from 'react-router';
 import {useDispatch, useSelector} from 'react-redux';
 import {OfferCard} from './components/offer-card/offer-card';
@@ -72,13 +73,15 @@ function App() {
     setSortOpen(false);
   }, sortOpen);
 
+  const deferredCity = useDeferredValue(city);
+
   const filteredOffers = useMemo(() => {
-    const byCity = offers.filter((offer) => offer.city.name === city);
+    const byCity = offers.filter((offer) => offer.city.name === deferredCity);
     const byQuery = byCity.filter((offer) =>
       offer.title.toLowerCase().includes(debouncedQuery.toLowerCase()),
     );
     return sortOffers(byQuery, sortType);
-  }, [offers, city, debouncedQuery, sortType]);
+  }, [offers, deferredCity, debouncedQuery, sortType]);
 
   const {error: mapError} = useYandexMap(mapContainer, city, filteredOffers, activeOfferId);
 
@@ -226,16 +229,18 @@ function App() {
               </div>
             </div>
 
-            <div className="places-grid">
-              {filteredOffers.map((offer) => (
-                <OfferCard
-                  key={offer.id}
-                  offer={offer}
-                  isActive={offer.id === activeOfferId}
-                  onHover={handleOfferHover}
-                />
-              ))}
-            </div>
+            <ViewTransition>
+              <div className="places-grid">
+                {filteredOffers.map((offer) => (
+                  <OfferCard
+                    key={offer.id}
+                    offer={offer}
+                    isActive={offer.id === activeOfferId}
+                    onHover={handleOfferHover}
+                  />
+                ))}
+              </div>
+            </ViewTransition>
           </section>
         )}
       </div>

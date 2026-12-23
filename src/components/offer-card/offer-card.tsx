@@ -1,3 +1,4 @@
+import {ViewTransition} from 'react';
 import {Link} from 'react-router';
 import type {OfferPreview} from '../../types';
 
@@ -22,37 +23,39 @@ export function OfferCard({offer, isActive = false, onHover}: OfferCardProps) {
   };
 
   return (
-    <article
-      className={`place-card ${isActive ? 'place-card--active' : ''}`}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onFocus={handleMouseEnter}
-      onBlur={handleMouseLeave}
-    >
-      <div className="place-card__image-wrapper">
-        <Link to={`/offer/${id}`}>
-          <img className="place-card__image" src={previewImage} width="400" height="300" alt={title} />
-        </Link>
-        {isPremium && <span className="badge place-card__badge">Premium</span>}
-        <button
-          className={`bookmark place-card__bookmark ${isFavorite ? 'bookmark--active' : ''}`}
-          type="button"
-          aria-pressed={isFavorite}
-        >
-          <svg aria-hidden="true"><use href="#icon-bookmark" /></svg>
-          <span className="visually-hidden">{isFavorite ? 'Remove from favorites' : 'Add to favorites'}</span>
-        </button>
-      </div>
-      <div className="place-card__info">
-        <p className="place-card__price"><b>&euro;{price}</b> / night</p>
-        <div className="rating" aria-label={ratingLabel}>
-          <span className="rating__fill" style={{'--rating': ratingWidth} as React.CSSProperties} />
+    <ViewTransition name={`offer-${id}`}>
+      <article
+        className={`place-card ${isActive ? 'place-card--active' : ''}`}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        onFocus={handleMouseEnter}
+        onBlur={handleMouseLeave}
+      >
+        <div className="place-card__image-wrapper">
+          <Link to={`/offer/${id}`}>
+            <img className="place-card__image" src={previewImage} width="400" height="300" alt={title} />
+          </Link>
+          {isPremium && <span className="badge place-card__badge">Premium</span>}
+          <button
+            className={`bookmark place-card__bookmark ${isFavorite ? 'bookmark--active' : ''}`}
+            type="button"
+            aria-pressed={isFavorite}
+          >
+            <svg aria-hidden="true"><use href="#icon-bookmark" /></svg>
+            <span className="visually-hidden">{isFavorite ? 'Remove from favorites' : 'Add to favorites'}</span>
+          </button>
         </div>
-        <h3 className="place-card__title">
-          <Link to={`/offer/${id}`}>{title}</Link>
-        </h3>
-        <p className="place-card__type">{type}</p>
-      </div>
-    </article>
+        <div className="place-card__info">
+          <p className="place-card__price"><b>&euro;{price}</b> / night</p>
+          <div className="rating" aria-label={ratingLabel}>
+            <span className="rating__fill" style={{'--rating': ratingWidth} as React.CSSProperties} />
+          </div>
+          <h3 className="place-card__title">
+            <Link to={`/offer/${id}`}>{title}</Link>
+          </h3>
+          <p className="place-card__type">{type}</p>
+        </div>
+      </article>
+    </ViewTransition>
   );
 }
