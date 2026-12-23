@@ -1,4 +1,5 @@
-import {useState} from 'react';
+import {useActionState, useState} from 'react';
+import {useFormStatus} from 'react-dom';
 
 const MIN_COMMENT_LENGTH = 50;
 const MAX_COMMENT_LENGTH = 300;
@@ -8,50 +9,58 @@ interface ReviewFormProps {
   onSubmit: (data: {rating: number; comment: string}) => Promise<void>;
 }
 
+interface FormState {
+  error: string | null;
+}
+
+function SubmitButton({disabled}: {disabled: boolean}) {
+  const {pending} = useFormStatus();
+  return (
+    <button
+      className="button review-form__submit"
+      type="submit"
+      disabled={disabled || pending}
+    >
+      {pending ? 'Sending...' : 'Submit'}
+    </button>
+  );
+}
+
 export function ReviewForm({offerId, onSubmit}: ReviewFormProps) {
-  const [rating, setRating] = useState<number>(0);
-  const [comment, setComment] = useState<string>('');
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+
+  const [state, submitAction] = useActionState<FormState, FormData>(
+    async (_prevState, formData) => {
+      const rawRating = formData.get('rating');
+      const nextRating = typeof rawRating === 'string' ? Number(rawRating) : 0;
+
+      const rawComment = formData.get('comment');
+      const nextComment = typeof rawComment === 'string' ? rawComment : '';
+
+      try {
+        await onSubmit({rating: nextRating, comment: nextComment.trim()});
+        setRating(0);
+        setComment('');
+        return {error: null};
+      } catch {
+        return {error: 'Could not submit review. Try again'};
+      }
+    },
+    {error: null},
+  );
 
   const trimmedLength = comment.trim().length;
   const isValid =
-    rating >= 1 && rating <= 5 && trimmedLength >= MIN_COMMENT_LENGTH && trimmedLength <= MAX_COMMENT_LENGTH;
-
-  const handleRatingChange = (value: number) => {
-    setRating(value);
-  };
-
-  const handleCommentChange = (value: string) => {
-    setComment(value);
-  };
-
-  const handleSubmit = async (evt: React.SyntheticEvent) => {
-    evt.preventDefault();
-    if (!isValid || isSubmitting) {
-      return;
-    }
-    setIsSubmitting(true);
-    setError(null);
-    try {
-      await onSubmit({rating, comment: comment.trim()});
-      setRating(0);
-      setComment('');
-    } catch {
-      setError('Could not submit review. Try again');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+    rating >= 1 &&
+    rating <= 5 &&
+    trimmedLength >= MIN_COMMENT_LENGTH &&
+    trimmedLength <= MAX_COMMENT_LENGTH;
 
   return (
-    <form
-      className="review-form" onSubmit={(evt) => {
-        void handleSubmit(evt);
-      }} aria-busy={isSubmitting}
-    >
+    <form className="review-form" action={submitAction}>
       <h3 className="review-form__title">Your review</h3>
-      <fieldset className="review-form__body" disabled={isSubmitting}>
+      <fieldset className="review-form__body">
         <fieldset className="rating-input">
           <legend className="rating-input__legend">Your rating</legend>
           <div className="rating-input__stars">
@@ -60,11 +69,11 @@ export function ReviewForm({offerId, onSubmit}: ReviewFormProps) {
                 <input
                   className="rating-input__control"
                   type="radio"
-                  name={`rating-${offerId}`}
+                  name="rating"
                   value={value}
                   checked={rating === value}
                   onChange={() => {
-                    handleRatingChange(value);
+                    setRating(value);
                   }}
                 />
                 <svg aria-hidden="true"><use href="#icon-star" /></svg>
@@ -78,7 +87,7 @@ export function ReviewForm({offerId, onSubmit}: ReviewFormProps) {
         <textarea
           className="field review-form__textarea"
           id={`review-text-${offerId}`}
-          name="review"
+          name="comment"
           rows={5}
           minLength={MIN_COMMENT_LENGTH}
           maxLength={MAX_COMMENT_LENGTH}
@@ -86,7 +95,7 @@ export function ReviewForm({offerId, onSubmit}: ReviewFormProps) {
           placeholder="Tell how was your stay, what you like and what can be improved"
           value={comment}
           onChange={(evt) => {
-            handleCommentChange(evt.target.value);
+            setComment(evt.target.value);
           }}
         />
         <div className="review-form__footer">
@@ -94,15 +103,9 @@ export function ReviewForm({offerId, onSubmit}: ReviewFormProps) {
             To submit review please make sure to set rating and describe your stay with at least{' '}
             <b>{MIN_COMMENT_LENGTH} characters</b>.
           </p>
-          <button
-            className="button review-form__submit"
-            type="submit"
-            disabled={!isValid || isSubmitting}
-          >
-            {isSubmitting ? 'Sending...' : 'Submit'}
-          </button>
+          <SubmitButton disabled={!isValid} />
         </div>
-        {error && <p className="form-error">{error}</p>}
+        {state.error && <p className="form-error">{state.error}</p>}
       </fieldset>
     </form>
   );

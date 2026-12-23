@@ -571,3 +571,33 @@
 - Загрузка предложения, соседних и отзывов (`status: 'success'`).
 - 404 → `status: 'not-found'` без повтора.
 - 5xx → автоповтор `RETRIES` раз, затем `status: 'error'`.
+
+## M2 `useActionState`, `useFormStatus`
+
+**PR:** `modern/use-action-state`
+
+**Что сделала:**
+- Переписала `ReviewForm` на `<form action={submitAction}>` + `useActionState` (из `'react'`) + `useFormStatus` (из `'react-dom'`).
+- Кнопка «Submit» — отдельный компонент `SubmitButton`, который узнаёт о статусе отправки через `useFormStatus` (`pending`).
+- Поля формы — управляемые (`value` + `onChange`), чтобы React не сбрасывал их при ошибке (требование ТЗ «данные не теряются»).
+- Отправка по-прежнему идёт через `onSubmit` (заглушка с задержкой).
+- Тесты `review-form.test.tsx` **не менялись** и остались зелёными (О14).
+- Удалила `useReviewForm` и редьюсер (тесты) — они больше не используются.
+
+**Сравнение с моей версией (H8):**
+- **Что `useActionState`/`useFormStatus` делает за вас:** не нужно хранить `isSubmitting` в `useState` — `useFormStatus` даёт `pending`; не нужно вручную обрабатывать `preventDefault` — `<form action>` делает это сам; `useActionState` даёт `prevState`/`error` и `isPending`.
+- **Что стало проще:** меньше кода, меньше ручного управления состоянием.
+- **Что сложнее:** нужно помнить, что React сбрасывает неуправляемые поля после `action` (и при успехе, и при ошибке) — поэтому поля должны быть управляемыми (`value` + `onChange`). Если бы поля были неуправляемыми — данные терялись бы при ошибке, что противоречит ТЗ.
+- **Тесты:** `review-form.test.tsx` не менялись и остались зелёными.
+
+**Какой баг поймала (или какую ошибку сделала сначала):**
+`no-base-to-string` на `String(formData.get('comment'))` — `FormData.get` возвращает `string | File | null`, и `String(...)` может дать `[object Object]` для `File`. Заменила на `typeof rawComment === 'string' ? rawComment : ''`.
+
+**Как заметила:**
+При запуске `npm run lint`.
+
+**Как починила и почему именно так:**
+Проверка `typeof ... === 'string'` — чтобы явно отсечь `File`/`null` и не полагаться на `String(...)`.
+
+**Что оставила в итоге и почему:**
+Оставила `useActionState` + `useFormStatus` — код чище, тесты зелёные, требование ТЗ «данные не теряются при ошибке» выполнено (поля управляемые).
