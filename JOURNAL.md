@@ -495,3 +495,41 @@
 - Проверила в Chrome (View Transition API поддерживается).
 - Прямой `dispatch(changeCity(...))` не анимируется (react-redux + useSyncExternalStore) — поэтому `useDeferredValue` над городом.
 - `addTransitionType` не вызывала (в варианте с `useDeferredValue` своего перехода нет — направление задаётся классом анимации в пропсах `<ViewTransition>`, выбранным по сравнению прежнего и нового города).
+
+## Этап 7. Сервер и авторизация (`stage-7/server`)
+
+**PR:** `stage-7/server`
+
+**Что сделала:**
+- Установила `axios` и `axios-mock-adapter`.
+- Создала `src/services/api.ts`: экземпляр `axios` с базовым адресом (`VITE_API_URL || 'https://14.design.htmlacademy.pro/six-cities'`), таймаутом 5000, перехватчиком `X-Token` из `localStorage` (ключ `six-cities-token`).
+- Создала `user-slice` (`setAuthInfo`), `api-actions.ts` — thunk-и `fetchOffers`, `checkAuth`, `login`, `logout`.
+- `configureStore` с `extraArgument: api` (thunk-и получают `api` в `extra`).
+- Селекторы `selectAuthInfo`, `selectIsAuth`, типизированные хуки `useAppDispatch`, `useAppSelector`.
+- `App.tsx`: `fetchOffers` и `checkAuth` при старте (вместо `setOffers(mockOffers)`).
+- `Header.tsx`: для авторизованного — аватар, email, число избранного, «Sign out» (через `logout` thunk); для гостя — «Sign in».
+- `PrivateRoute` — через `useAppSelector(selectIsAuth)` вместо заглушки.
+- `LoginPage`: `login` thunk, валидация пароля (буква + цифра), кнопка случайного города (`dispatch(changeCity(randomCity))`), редирект авторизованного на `/`.
+
+**Какой баг поймала (или какую ошибку сделала сначала):**
+1. `no-invalid-void-type` в `createAsyncThunk` — заменила `void` на `undefined` в generic-аргументах.
+2. `no-unnecessary-condition` на `if (option)` в `useKeydown('Enter')` — убрала лишнюю проверку.
+3. `restrict-template-expressions` на `${favoritesCount}` — обернула в `String(favoritesCount)`.
+4. `useDispatch` из `react-redux` не принимал thunk-и — заменила на `useAppDispatch` (типизированный `AppDispatch`).
+5. `Math.random` в рендере `LoginPage` — вынесла в `useState(() => ...)` (ленивый инициализатор).
+6. `navigate` без `void` — обернула в `void navigate(...)` (правило `no-floating-promises`).
+
+**Как заметила:**
+При запуске `npm run lint` и `npm run typecheck`.
+
+**Красный тест:**
+— (тесты на этом этапе не добавлялись; существующие 78 passed).
+
+**Как починила и почему именно так:**
+- `undefined` вместо `void` — `createAsyncThunk` не принимает `void` как generic-аргумент (линтер).
+- `useAppDispatch` — чтобы `dispatch(fetchOffers())` типизировался (thunk-и).
+- `useState(() => CITIES[Math.floor(Math.random() * ...)])` — чтобы `Math.random` не вызывался в рендере (правило `purity`).
+- `void navigate(...)` — чтобы не было `no-floating-promises`.
+
+**Что проверяют тесты (кроме обычного сценария):**
+— (существующие 78 passed; тесты на Этап 7 — в H2 и M2, отдельные ветки).
