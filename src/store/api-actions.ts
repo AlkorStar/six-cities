@@ -1,10 +1,11 @@
 import {createAsyncThunk} from '@reduxjs/toolkit';
+import axios from 'axios';
 import type {AxiosInstance} from 'axios';
 import type {AuthInfo, Offer, OfferPreview, Review} from '../types';
 import {TOKEN_KEY} from '../services/api';
 import {setAuthInfo} from './slices/user-slice';
-import {setOffers} from './slices/offers-slice';
-import axios from 'axios';
+import {setOffers, updateFavorite} from './slices/offers-slice';
+import {setFavorites, removeFavorite} from './slices/favorites-slice';
 
 interface ThunkApiConfig {
   extra: AxiosInstance;
@@ -49,6 +50,7 @@ export const logout = createAsyncThunk<undefined, undefined, ThunkApiConfig>(
     await api.delete('/logout');
     localStorage.removeItem(TOKEN_KEY);
     dispatch(setAuthInfo(null));
+    return undefined;
   },
 );
 
@@ -77,9 +79,16 @@ export const fetchNearby = createAsyncThunk<
   ThunkApiConfig
 >(
   'offer/fetchNearby',
-  async ({offerId, signal}, {extra: api}) => {
-    const {data} = await api.get<OfferPreview[]>(`/offers/${offerId}/nearby`, {signal});
-    return data;
+  async ({offerId, signal}, {extra: api, rejectWithValue}) => {
+    try {
+      const {data} = await api.get<OfferPreview[]>(`/offers/${offerId}/nearby`, {signal});
+      return data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        return rejectWithValue(error.response.status);
+      }
+      return rejectWithValue('network');
+    }
   },
 );
 
@@ -89,8 +98,41 @@ export const fetchReviews = createAsyncThunk<
   ThunkApiConfig
 >(
   'offer/fetchReviews',
-  async ({offerId, signal}, {extra: api}) => {
-    const {data} = await api.get<Review[]>(`/comments/${offerId}`, {signal});
+  async ({offerId, signal}, {extra: api, rejectWithValue}) => {
+    try {
+      const {data} = await api.get<Review[]>(`/comments/${offerId}`, {signal});
+      return data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        return rejectWithValue(error.response.status);
+      }
+      return rejectWithValue('network');
+    }
+  },
+);
+
+export const fetchFavorites = createAsyncThunk<OfferPreview[], undefined, ThunkApiConfig>(
+  'favorite/fetchFavorites',
+  async (_arg, {extra: api, dispatch}) => {
+    const {data} = await api.get<OfferPreview[]>('/favorite');
+    dispatch(setFavorites(data));
     return data;
+  },
+);
+
+export const changeFavoriteStatus = createAsyncThunk<
+  {offerId: string; isFavorite: boolean},
+  {offerId: string; status: 0 | 1},
+  ThunkApiConfig
+>(
+  'favorite/changeFavoriteStatus',
+  async ({offerId, status}, {extra: api, dispatch}) => {
+    await api.post(`/favorite/${offerId}/${String(status)}`);
+    const isFavorite = status === 1;
+    dispatch(updateFavorite({offerId, isFavorite}));
+    if (!isFavorite) {
+      dispatch(removeFavorite(offerId));
+    }
+    return {offerId, isFavorite};
   },
 );
