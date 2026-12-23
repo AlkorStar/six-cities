@@ -51,3 +51,13 @@ export interface AuthInfo extends Host {
   email: string;
   token: string;
 }
+
+export interface ServerError {
+  errorType: 'COMMON_ERROR' | 'VALIDATION_ERROR';
+  message: string;
+  details: {
+    property: string;
+    value: string;
+    messages: string[];
+  }[];
+}

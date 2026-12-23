@@ -1,9 +1,8 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {ViewTransition, useDeferredValue} from 'react';
 import {Link} from 'react-router';
-import {useDispatch, useSelector} from 'react-redux';
+import {useAppDispatch, useAppSelector} from './store/hooks';
 import {OfferCard} from './components/offer-card/offer-card';
-import {mockOffers} from './mocks/offers';
 import {DELAY, CITIES} from './constants';
 import {useDebouncedValue} from './hooks/use-debounced-value/use-debounced-value';
 import {useMediaQuery} from './hooks/use-media-query/use-media-query';
@@ -12,16 +11,16 @@ import {useOutsideClick} from './hooks/use-outside-click/use-outside-click';
 import {useKeydown} from './hooks/use-keydown/use-keydown';
 import {useUrlState} from './hooks/use-url-state/use-url-state';
 import {changeCity} from './store/slices/city-slice';
-import {setOffers} from './store/slices/offers-slice';
+import {fetchOffers, checkAuth} from './store/api-actions';
 import {selectCity, selectOffers} from './store/selectors';
 import {sortOffers, SortType, SORT_OPTIONS} from './store/sorting';
 
 const MOBILE_QUERY = '(max-width: 767px)';
 
 function App() {
-  const dispatch = useDispatch();
-  const city = useSelector(selectCity);
-  const offers = useSelector(selectOffers);
+  const dispatch = useAppDispatch();
+  const city = useAppSelector(selectCity);
+  const offers = useAppSelector(selectOffers);
 
   const [activeOfferId, setActiveOfferId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
@@ -48,7 +47,8 @@ function App() {
   const debouncedQuery = useDebouncedValue(searchQuery, DELAY);
 
   useEffect(() => {
-    dispatch(setOffers(mockOffers));
+    void dispatch(fetchOffers());
+    void dispatch(checkAuth());
   }, [dispatch]);
 
   useEffect(() => {
