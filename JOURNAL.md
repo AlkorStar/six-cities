@@ -461,3 +461,23 @@
 - Возврат `defaultValue`, если параметра нет.
 - Возврат `defaultValue` при некорректном значении (parse вернул defaultValue).
 - Запись значения в URL.
+
+## M1 `useEffectEvent`
+
+**PR:** `modern/use-effect-event`
+
+**Что сделала:**
+- Заменила в `useOutsideClick` и `useKeydown` хранение актуального `handler` в `useRef` (обновляемом в `useEffect`) на `useEffectEvent` из React 19.2.
+- `useOutsideClick`: `const onOutsideClick = useEffectEvent(() => handler());` — вызывается в `handleMouseDown`.
+- `useKeydown`: `const onKey = useEffectEvent((evt) => handler(evt));` — вызывается в `handleKeyDown`.
+- Тесты H3 не менялись и остались зелёными (О14).
+
+**Сравнение с моей версией (H3):**
+- **Что `useEffectEvent` делает за вас:** не нужно хранить `handlerRef` и обновлять его в `useEffect` — `useEffectEvent` сам гарантирует, что функция видит актуальные пропсы/состояние. Не нужно добавлять `handler` в зависимости эффекта — линтер знает про `useEffectEvent` и не требует. Код стал короче: убрали `useRef`, `useEffect` для обновления `ref`.
+- **Что стало проще:** меньше кода, меньше «ручной» работы с `ref`.
+- **Что сложнее:** `useEffectEvent` — новый API, нужно привыкнуть; его нельзя вызывать в теле компонента или передавать в дочерние компоненты (только из эффектов). В наших хуках это ок — вызов только из `handleMouseDown`/`handleKeyDown` (внутри эффекта).
+- **Тесты:** не изменились, остались зелёными.
+
+**Что оставила в итоге и почему:**
+Оставила `useEffectEvent` — код чище, меньше ручной работы с `ref`, тесты зелёные.
+Ошибок не было.
