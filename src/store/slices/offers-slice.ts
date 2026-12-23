@@ -16,8 +16,14 @@ export const offersSlice = createSlice({
     setOffers(state, action: PayloadAction<OfferPreview[]>) {
       state.offers = action.payload;
     },
+    updateFavorite(state, action: PayloadAction<{offerId: string; isFavorite: boolean}>) {
+      const offer = state.offers.find((item) => item.id === action.payload.offerId);
+      if (offer) {
+        offer.isFavorite = action.payload.isFavorite;
+      }
+    },
   },
 });
 
-export const {setOffers} = offersSlice.actions;
+export const {setOffers, updateFavorite} = offersSlice.actions;
 export const offersReducer = offersSlice.reducer;
