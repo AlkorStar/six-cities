@@ -636,3 +636,39 @@
 - `OfferCard` — 3 теста (с `Provider`).
 - `routes.test.tsx` — 4 теста (главная, логин, 404, приватный маршрут).
 - Остальные — без изменений (67 passed).
+
+## H9 `useOptimisticFavorite`
+
+**PR:** `hook/use-optimistic-favorite`
+
+**Что сделала:**
+- Написала хук `useOptimisticFavorite(offerId, initialIsFavorite)` в `src/hooks/use-optimistic-favorite/use-optimistic-favorite.ts`.
+- Возвращает `{isFavorite, isPending, error, toggle}`.
+- `toggle` сразу меняет иконку (оптимистично), не дожидаясь сервера.
+- При ошибке (кроме 409/404) — иконка откатывается, показывается сообщение.
+- 409 / 404 — не ошибка (совпадение состояния), отката нет.
+- Быстрые повторные клики: пока идёт запрос, новые клики только меняют `targetStatusRef`; после завершения запроса — если `targetStatusRef` изменился, отправляется итоговый статус.
+- Неавторизованный → `navigate('/login')` без запроса.
+- Подключила в `OfferCard` (кнопка «Избранное»).
+- `changeFavoriteStatus` в `api-actions.ts` переписана с `rejectWithValue` (возвращает `status` или `'network'`), чтобы `unwrap` выбрасывал статус (409/404/5xx).
+- Написала 4 теста: успех, ошибка → откат, 409 → не ошибка, неавторизованный → без запроса.
+
+**Какой баг поймала (или какую ошибку сделала сначала):**
+1. `no-use-before-define` на `isConflictOrNotFound` — подняла функцию выше.
+2. `changeFavoriteStatus` не использовала `rejectWithValue` — `unwrap` выбрасывал `SerializedError` без `status`. Переписала с `rejectWithValue`.
+
+**Как заметила:**
+При запуске `npm run lint` и `npm test`.
+
+**Красный тест:**
+Тест `409: не ошибка, иконка остаётся` — падал, пока `changeFavoriteStatus` не переписала с `rejectWithValue`.
+
+**Как починила и почему именно так:**
+- `rejectWithValue` — чтобы `unwrap` выбрасывал `status` (409/404/5xx) или `'network'`.
+- `isConflictOrNotFound` выше — чтобы `no-use-before-define` не ругался.
+
+**Что проверяют тесты (кроме обычного сценария):**
+- Успех: иконка меняется сразу, запрос уходит, `isPending` false после.
+- Ошибка (500): иконка откатывается, `error` установлен.
+- 409: не ошибка, иконка остаётся, `error` null.
+- Неавторизованный: `toggle` не отправляет запрос (`mock.history.post.length === 0`).
