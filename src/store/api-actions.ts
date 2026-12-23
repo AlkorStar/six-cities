@@ -126,13 +126,20 @@ export const changeFavoriteStatus = createAsyncThunk<
   ThunkApiConfig
 >(
   'favorite/changeFavoriteStatus',
-  async ({offerId, status}, {extra: api, dispatch}) => {
-    await api.post(`/favorite/${offerId}/${String(status)}`);
-    const isFavorite = status === 1;
-    dispatch(updateFavorite({offerId, isFavorite}));
-    if (!isFavorite) {
-      dispatch(removeFavorite(offerId));
+  async ({offerId, status}, {extra: api, dispatch, rejectWithValue}) => {
+    try {
+      await api.post(`/favorite/${offerId}/${String(status)}`);
+      const isFavorite = status === 1;
+      dispatch(updateFavorite({offerId, isFavorite}));
+      if (!isFavorite) {
+        dispatch(removeFavorite(offerId));
+      }
+      return {offerId, isFavorite};
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        return rejectWithValue(error.response.status);
+      }
+      return rejectWithValue('network');
     }
-    return {offerId, isFavorite};
   },
 );
