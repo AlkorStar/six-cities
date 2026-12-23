@@ -1,12 +1,21 @@
 import {configureStore} from '@reduxjs/toolkit';
+import {api} from '../services/api';
 import {cityReducer} from './slices/city-slice';
 import {offersReducer} from './slices/offers-slice';
+import {userReducer} from './slices/user-slice';
 
 export const store = configureStore({
   reducer: {
     city: cityReducer,
     offers: offersReducer,
+    user: userReducer,
   },
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware({
+      thunk: {
+        extraArgument: api,
+      },
+    }),
 });
 
 export type RootState = ReturnType<typeof store.getState>;
