@@ -1,7 +1,5 @@
-import {Link, useNavigate} from 'react-router';
-import {useAppDispatch, useAppSelector} from '../../store/hooks';
-import {selectIsAuth} from '../../store/selectors';
-import {changeFavoriteStatus} from '../../store/api-actions';
+import {Link} from 'react-router';
+import {useOptimisticFavorite} from '../../hooks/use-optimistic-favorite/use-optimistic-favorite';
 import type {OfferPreview} from '../../types';
 
 interface OfferCardProps {
@@ -11,14 +9,12 @@ interface OfferCardProps {
 }
 
 export function OfferCard({offer, isActive = false, onHover}: OfferCardProps) {
-  const dispatch = useAppDispatch();
-  const navigate = useNavigate();
-  const isAuth = useAppSelector(selectIsAuth);
-
-  const {id, title, type, price, previewImage, isFavorite, isPremium, rating} = offer;
+  const {id, title, type, price, previewImage, isPremium, rating} = offer;
   const roundedRating = Math.round(rating);
   const ratingWidth = `${((roundedRating / 5) * 100).toFixed(0)}%`;
   const ratingLabel = `Rating ${String(roundedRating)} of 5`;
+
+  const {isFavorite, toggle} = useOptimisticFavorite(id, offer.isFavorite);
 
   const handleMouseEnter = () => {
     onHover?.(id);
@@ -26,14 +22,6 @@ export function OfferCard({offer, isActive = false, onHover}: OfferCardProps) {
 
   const handleMouseLeave = () => {
     onHover?.(null);
-  };
-
-  const handleFavoriteClick = () => {
-    if (!isAuth) {
-      void navigate('/login');
-      return;
-    }
-    void dispatch(changeFavoriteStatus({offerId: id, status: isFavorite ? 0 : 1}));
   };
 
   return (
@@ -53,7 +41,7 @@ export function OfferCard({offer, isActive = false, onHover}: OfferCardProps) {
           className={`bookmark place-card__bookmark ${isFavorite ? 'bookmark--active' : ''}`}
           type="button"
           aria-pressed={isFavorite}
-          onClick={handleFavoriteClick}
+          onClick={toggle}
         >
           <svg aria-hidden="true"><use href="#icon-bookmark" /></svg>
           <span className="visually-hidden">{isFavorite ? 'Remove from favorites' : 'Add to favorites'}</span>
