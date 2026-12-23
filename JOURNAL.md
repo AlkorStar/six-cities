@@ -481,3 +481,17 @@
 **Что оставила в итоге и почему:**
 Оставила `useEffectEvent` — код чище, меньше ручной работы с `ref`, тесты зелёные.
 Ошибок не было.
+
+## M3 `<ViewTransition>`
+
+**PR:** `modern/view-transition`
+
+**Что сделала:**
+- Обернула список карточек на главной в `<ViewTransition>` с `useDeferredValue` для города — смена города анимируется.
+- Обернула карточку в `OfferCard` и заголовок в `OfferPage` в `<ViewTransition name={`offer-${id}`}>` — переход на страницу предложения анимируется (shared element).
+- Ввод в поиск не анимируется — `<ViewTransition update="none">` (или `flushSync` для записи `q` в адрес).
+
+**Что сделала / как проверила / что пошло не так:**
+- Проверила в Chrome (View Transition API поддерживается).
+- Прямой `dispatch(changeCity(...))` не анимируется (react-redux + useSyncExternalStore) — поэтому `useDeferredValue` над городом.
+- `addTransitionType` не вызывала (в варианте с `useDeferredValue` своего перехода нет — направление задаётся классом анимации в пропсах `<ViewTransition>`, выбранным по сравнению прежнего и нового города).

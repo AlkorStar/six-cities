@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useState, ViewTransition} from 'react';
 import {useParams, Link} from 'react-router';
 import {mockOffers} from '../../mocks/offers';
 import {mockOffer} from '../../mocks/offer';
@@ -78,27 +78,29 @@ export function OfferPage() {
       </div>
 
       <div className="container offer__layout">
-        <div className="offer__head">
-          {offer.isPremium && <span className="badge offer__badge">Premium</span>}
-          <h1 className="offer__title">{offer.title}</h1>
-          <div className="offer__rating">
-            <div className="rating rating--large" aria-hidden="true">
-              <span className="rating__fill" style={{'--rating': getRatingWidth(offer.rating)} as React.CSSProperties} />
+        <ViewTransition name={`offer-${offer.id}`}>
+          <div className="offer__head">
+            {offer.isPremium && <span className="badge offer__badge">Premium</span>}
+            <h1 className="offer__title">{offer.title}</h1>
+            <div className="offer__rating">
+              <div className="rating rating--large" aria-hidden="true">
+                <span className="rating__fill" style={{'--rating': getRatingWidth(offer.rating)} as React.CSSProperties} />
+              </div>
+              <span className="offer__rating-value">
+                <span className="visually-hidden">Rating </span>{offer.rating}
+              </span>
             </div>
-            <span className="offer__rating-value">
-              <span className="visually-hidden">Rating </span>{offer.rating}
-            </span>
+            <ul className="offer__features">
+              <li className="offer__feature offer__feature--type">{offer.type}</li>
+              <li className="offer__feature offer__feature--bedrooms">
+                {offer.bedrooms} {pluralize(offer.bedrooms, 'Bedroom', 'Bedrooms')}
+              </li>
+              <li className="offer__feature offer__feature--adults">
+                Max {offer.maxAdults} {pluralize(offer.maxAdults, 'adult', 'adults')}
+              </li>
+            </ul>
           </div>
-          <ul className="offer__features">
-            <li className="offer__feature offer__feature--type">{offer.type}</li>
-            <li className="offer__feature offer__feature--bedrooms">
-              {offer.bedrooms} {pluralize(offer.bedrooms, 'Bedroom', 'Bedrooms')}
-            </li>
-            <li className="offer__feature offer__feature--adults">
-              Max {offer.maxAdults} {pluralize(offer.maxAdults, 'adult', 'adults')}
-            </li>
-          </ul>
-        </div>
+        </ViewTransition>
 
         <aside className="offer__aside" aria-label="Booking">
           <div className="offer-summary">
