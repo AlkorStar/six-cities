@@ -1,9 +1,10 @@
 import {createAsyncThunk} from '@reduxjs/toolkit';
 import type {AxiosInstance} from 'axios';
-import type {AuthInfo, OfferPreview} from '../types';
+import type {AuthInfo, Offer, OfferPreview, Review} from '../types';
 import {TOKEN_KEY} from '../services/api';
 import {setAuthInfo} from './slices/user-slice';
 import {setOffers} from './slices/offers-slice';
+import axios from 'axios';
 
 interface ThunkApiConfig {
   extra: AxiosInstance;
@@ -48,5 +49,48 @@ export const logout = createAsyncThunk<undefined, undefined, ThunkApiConfig>(
     await api.delete('/logout');
     localStorage.removeItem(TOKEN_KEY);
     dispatch(setAuthInfo(null));
+  },
+);
+
+export const fetchOffer = createAsyncThunk<
+  Offer,
+  {offerId: string; signal?: AbortSignal},
+  ThunkApiConfig
+>(
+  'offer/fetchOffer',
+  async ({offerId, signal}, {extra: api, rejectWithValue}) => {
+    try {
+      const {data} = await api.get<Offer>(`/offers/${offerId}`, {signal});
+      return data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        return rejectWithValue(error.response.status);
+      }
+      return rejectWithValue('network');
+    }
+  },
+);
+
+export const fetchNearby = createAsyncThunk<
+  OfferPreview[],
+  {offerId: string; signal?: AbortSignal},
+  ThunkApiConfig
+>(
+  'offer/fetchNearby',
+  async ({offerId, signal}, {extra: api}) => {
+    const {data} = await api.get<OfferPreview[]>(`/offers/${offerId}/nearby`, {signal});
+    return data;
+  },
+);
+
+export const fetchReviews = createAsyncThunk<
+  Review[],
+  {offerId: string; signal?: AbortSignal},
+  ThunkApiConfig
+>(
+  'offer/fetchReviews',
+  async ({offerId, signal}, {extra: api}) => {
+    const {data} = await api.get<Review[]>(`/comments/${offerId}`, {signal});
+    return data;
   },
 );
