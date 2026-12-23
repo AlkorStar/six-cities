@@ -601,3 +601,38 @@
 
 **Что оставила в итоге и почему:**
 Оставила `useActionState` + `useFormStatus` — код чище, тесты зелёные, требование ТЗ «данные не теряются при ошибке» выполнено (поля управляемые).
+
+## Этап 8. Избранное и пустые состояния (`stage-8/favorites`)
+
+**PR:** `stage-8/favorites`
+
+**Что сделала:**
+- Добавила `favorites-slice` (`setFavorites`, `removeFavorite`), `fetchFavorites` и `changeFavoriteStatus` в `api-actions.ts`, `updateFavorite` в `offers-slice`, `selectFavorites` в `selectors.ts`.
+- В `OfferCard` кнопка «Избранное»: при клике — если не авторизован → `navigate('/login')`; если авторизован → `dispatch(changeFavoriteStatus({offerId, status: isFavorite ? 0 : 1}))`.
+- `FavoritesPage`: `fetchFavorites` при монтировании, группировка по городам, `OfferCard` для каждого, пустое состояние «Nothing yet saved» (`favorites-empty.html`).
+- Пустая главная: если `filteredOffers.length === 0` — «No places to stay available» и `map-placeholder.svg` вместо карты (`.places-layout--empty`).
+- Сброс стилей кнопки «Sign out» (border, background, font) — в `main.css`.
+- Обновила `routes.test.tsx` — проверка пустой главной (в тесте `offers` пустой).
+
+**Какой баг поймала (или какую ошибку сделала сначала):**
+1. `restrict-template-expressions` на `` `/favorite/${offerId}/${status}` `` — обернула `String(status)`.
+2. `OfferCard` стала использовать `useAppDispatch`/`useAppSelector`/`useNavigate` — тесты `offer-card.test.tsx` упали (не было `Provider`). Обернула в `Provider` с тестовым store.
+3. `routes.test.tsx` упал — `App` показывает пустое состояние (offers пустой в тесте), а тест ожидал `places to stay in Paris`. Заменила на `No places to stay available`.
+4. Кнопка «Sign out» выглядела как системная кнопка браузера — добавила сброс стилей (`border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer;`).
+
+**Как заметила:**
+При запуске `npm run lint`, `npm run typecheck`, `npm test`, вручную в браузере.
+
+**Красный тест:**
+— (новые тесты на Этап 8 не добавлялись; существующие 67 passed).
+
+**Как починила и почему именно так:**
+- `String(status)` — линтер требует явного приведения в шаблонной строке.
+- `Provider` в `offer-card.test.tsx` — потому что `OfferCard` использует Redux.
+- `routes.test.tsx` — проверка `No places to stay available` (пустая главная в тесте).
+- Сброс стилей кнопки — чтобы `Sign out` выглядела как ссылка (`user-nav__link`), а не как системная кнопка.
+
+**Что проверяют тесты (кроме обычного сценария):**
+- `OfferCard` — 3 теста (с `Provider`).
+- `routes.test.tsx` — 4 теста (главная, логин, 404, приватный маршрут).
+- Остальные — без изменений (67 passed).
