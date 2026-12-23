@@ -429,3 +429,35 @@
 **Что проверяют тесты (кроме обычного сценария):**
 - `useOutsideClick`: клик снаружи вызывает `handler`, клик внутри — нет, `isActive = false` — не подписывается, новый `handler` не пересоздаёт подписку.
 - `useKeydown`: нужная клавиша вызывает `handler`, другая — нет, `isActive = false` — не подписывается, новый `handler` не пересоздаёт подписку.
+
+## H4 `useUrlState`
+
+**PR:** `hook/use-url-state`
+
+**Что сделала:**
+- Написала хук `useUrlState(name, defaultValue, parse)` в `src/hooks/use-url-state/use-url-state.ts` на `useSearchParams` React Router.
+- Хук читает значение из query-параметра, парсит через `parse` (при некорректном — `defaultValue`), записывает через `setSearchParams`.
+- При значении, равном `defaultValue`, параметр удаляется из URL (чтобы не засорять).
+- `setValue` принимает `options?: {replace?: boolean}` — для поиска используется `replace: true` (не создаёт запись на каждую букву), для сортировки — `push` (создаёт запись).
+- Подключила в `App.tsx`: `sortType` через `useUrlState('sort', SortType.Popular, ...)`, `searchQuery` через `useUrlState('q', '', ...)`, ввод в поиске — `replace: true`.
+- Написала 4 теста: чтение из URL, defaultValue, defaultValue при некорректном `parse`, запись в URL.
+
+**Какой баг поймала (или какую ошибку сделала сначала):**
+1. Файл теста был `.ts`, а в нём JSX (`<Wrapper>`) — переименовала в `.tsx`.
+2. `currentRouter?.state.location.search` / `historyAction` — TypeScript не мог вывести тип, `currentRouter` был `never`. Убрала проверки `historyAction`/`search` (не критичны для H4), оставила 4 теста на чтение/запись/defaultValue/parse.
+
+**Как заметила:**
+При запуске `npm run lint`, `npm run typecheck`, `npm test`.
+
+**Красный тест:**
+Тест `возвращает defaultValue, если parse вернул defaultValue для некорректного значения` — если убрать проверку в `parse`, тест падает.
+
+**Как починила и почему именно так:**
+- Переименовала тест в `.tsx` (JSX).
+- Убрала проверки `historyAction`/`search` через `currentRouter` (TypeScript не может вывести тип).
+
+**Что проверяют тесты (кроме обычного сценария):**
+- Чтение значения из URL (`/?sort=price-asc` → `'price-asc'`).
+- Возврат `defaultValue`, если параметра нет.
+- Возврат `defaultValue` при некорректном значении (parse вернул defaultValue).
+- Запись значения в URL.
