@@ -11,7 +11,7 @@ import {useOutsideClick} from './hooks/use-outside-click/use-outside-click';
 import {useKeydown} from './hooks/use-keydown/use-keydown';
 import {useUrlState} from './hooks/use-url-state/use-url-state';
 import {changeCity} from './store/slices/city-slice';
-import {fetchOffers, checkAuth} from './store/api-actions';
+import {fetchOffers} from './store/api-actions';
 import {selectCity, selectOffers} from './store/selectors';
 import {sortOffers, SortType, SORT_OPTIONS} from './store/sorting';
 
@@ -38,17 +38,12 @@ function App() {
     (raw) => SORT_OPTIONS.find((opt) => opt.value === raw)?.value ?? SortType.Popular,
   );
 
-  const [searchQuery, setSearchQuery] = useUrlState(
-    'q',
-    '',
-    (raw) => raw ?? '',
-  );
+  const [searchQuery, setSearchQuery] = useUrlState('q', '', (raw) => raw ?? '');
 
   const debouncedQuery = useDebouncedValue(searchQuery, DELAY);
 
   useEffect(() => {
     void dispatch(fetchOffers());
-    void dispatch(checkAuth());
   }, [dispatch]);
 
   useEffect(() => {
@@ -129,121 +124,140 @@ function App() {
         </div>
       </nav>
 
-      <div className="container places-layout">
-        {isMobile && (
-          <div className="view-switch" role="radiogroup" aria-label="View">
-            <input
-              className="view-switch__input"
-              type="radio"
-              name="view"
-              id="view-list"
-              checked={viewMode === 'list'}
-              onChange={() => {
-                setViewMode('list');
-              }}
-            />
-            <label className="view-switch__label" htmlFor="view-list">List</label>
-            <input
-              className="view-switch__input"
-              type="radio"
-              name="view"
-              id="view-map"
-              checked={viewMode === 'map'}
-              onChange={() => {
-                setViewMode('map');
-              }}
-            />
-            <label className="view-switch__label" htmlFor="view-map">Map</label>
-          </div>
-        )}
-
-        {(!isMobile || viewMode === 'map') && (
-          <section className="places-layout__map" aria-label="Map">
-            {mapError ? (
-              <div className="map-error">{mapError}</div>
-            ) : (
-              <div className="map" ref={setMapContainer} />
-            )}
-          </section>
-        )}
-
-        {(!isMobile || viewMode === 'list') && (
+      {filteredOffers.length === 0 ? (
+        <div className="container places-layout places-layout--empty">
           <section className="places places-layout__list">
-            <div className="places__head">
-              <h2 className="places__title">
-                {filteredOffers.length} places to stay in {city}
-              </h2>
-              <div className="places__tools">
-                <label className="search">
-                  <span className="visually-hidden">Search by title</span>
-                  <svg className="search__icon" aria-hidden="true">
-                    <use href="#icon-search" />
-                  </svg>
-                  <input
-                    className="field search__input"
-                    type="search"
-                    placeholder="Search by title"
-                    value={searchQuery}
-                    onChange={(evt) => {
-                      handleSearchChange(evt.target.value);
-                    }}
-                  />
-                </label>
-                <div className={`sort ${sortOpen ? 'sort--opened' : ''}`} ref={sortRef}>
-                  <span className="sort__caption">Sort by</span>
-                  <button
-                    className="sort__current"
-                    type="button"
-                    aria-haspopup="listbox"
-                    aria-expanded={sortOpen}
-                    onClick={() => {
-                      setSortOpen((open) => !open);
-                    }}
-                  >
-                    <span>{SORT_OPTIONS.find((opt) => opt.value === sortType)?.label ?? 'Popular'}</span>
-                    <svg className="sort__arrow" aria-hidden="true">
-                      <use href="#icon-arrow" />
+            <div className="empty places__empty">
+              <img className="empty__image" src="/img/no-places.svg" width="160" height="160" alt="" />
+              <h2 className="empty__title">No places to stay available</h2>
+              <p className="empty__text">
+                We could not find any property available at the moment in {city}
+              </p>
+            </div>
+          </section>
+          <div className="places-layout__map" aria-hidden="true">
+            <div className="map-placeholder">
+              <img className="map-placeholder__image" src="/img/map-placeholder.svg" width="400" height="400" alt="" />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="container places-layout">
+          {isMobile && (
+            <div className="view-switch" role="radiogroup" aria-label="View">
+              <input
+                className="view-switch__input"
+                type="radio"
+                name="view"
+                id="view-list"
+                checked={viewMode === 'list'}
+                onChange={() => {
+                  setViewMode('list');
+                }}
+              />
+              <label className="view-switch__label" htmlFor="view-list">List</label>
+              <input
+                className="view-switch__input"
+                type="radio"
+                name="view"
+                id="view-map"
+                checked={viewMode === 'map'}
+                onChange={() => {
+                  setViewMode('map');
+                }}
+              />
+              <label className="view-switch__label" htmlFor="view-map">Map</label>
+            </div>
+          )}
+
+          {(!isMobile || viewMode === 'map') && (
+            <section className="places-layout__map" aria-label="Map">
+              {mapError ? (
+                <div className="map-error">{mapError}</div>
+              ) : (
+                <div className="map" ref={setMapContainer} />
+              )}
+            </section>
+          )}
+
+          {(!isMobile || viewMode === 'list') && (
+            <section className="places places-layout__list">
+              <div className="places__head">
+                <h2 className="places__title">
+                  {filteredOffers.length} places to stay in {city}
+                </h2>
+                <div className="places__tools">
+                  <label className="search">
+                    <span className="visually-hidden">Search by title</span>
+                    <svg className="search__icon" aria-hidden="true">
+                      <use href="#icon-search" />
                     </svg>
-                  </button>
-                  <ul className="sort__list" role="listbox">
-                    {SORT_OPTIONS.map((opt, index) => (
-                      <li
-                        key={opt.value}
-                        role="option"
-                        aria-selected={opt.value === sortType}
-                        className={index === focusedIndex ? 'sort__option--focused' : ''}
-                      >
-                        <button
-                          type="button"
-                          className={`sort__option ${opt.value === sortType ? 'sort__option--active' : ''}`}
-                          onClick={() => {
-                            handleSortSelect(opt.value);
-                          }}
+                    <input
+                      className="field search__input"
+                      type="search"
+                      placeholder="Search by title"
+                      value={searchQuery}
+                      onChange={(evt) => {
+                        handleSearchChange(evt.target.value);
+                      }}
+                    />
+                  </label>
+                  <div className={`sort ${sortOpen ? 'sort--opened' : ''}`} ref={sortRef}>
+                    <span className="sort__caption">Sort by</span>
+                    <button
+                      className="sort__current"
+                      type="button"
+                      aria-haspopup="listbox"
+                      aria-expanded={sortOpen}
+                      onClick={() => {
+                        setSortOpen((open) => !open);
+                      }}
+                    >
+                      <span>{SORT_OPTIONS.find((opt) => opt.value === sortType)?.label ?? 'Popular'}</span>
+                      <svg className="sort__arrow" aria-hidden="true">
+                        <use href="#icon-arrow" />
+                      </svg>
+                    </button>
+                    <ul className="sort__list" role="listbox">
+                      {SORT_OPTIONS.map((opt, index) => (
+                        <li
+                          key={opt.value}
+                          role="option"
+                          aria-selected={opt.value === sortType}
+                          className={index === focusedIndex ? 'sort__option--focused' : ''}
                         >
-                          {opt.label}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                          <button
+                            type="button"
+                            className={`sort__option ${opt.value === sortType ? 'sort__option--active' : ''}`}
+                            onClick={() => {
+                              handleSortSelect(opt.value);
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <ViewTransition>
-              <div className="places-grid">
-                {filteredOffers.map((offer) => (
-                  <OfferCard
-                    key={offer.id}
-                    offer={offer}
-                    isActive={offer.id === activeOfferId}
-                    onHover={handleOfferHover}
-                  />
-                ))}
-              </div>
-            </ViewTransition>
-          </section>
-        )}
-      </div>
+              <ViewTransition>
+                <div className="places-grid">
+                  {filteredOffers.map((offer) => (
+                    <OfferCard
+                      key={offer.id}
+                      offer={offer}
+                      isActive={offer.id === activeOfferId}
+                      onHover={handleOfferHover}
+                    />
+                  ))}
+                </div>
+              </ViewTransition>
+            </section>
+          )}
+        </div>
+      )}
     </>
   );
 }
