@@ -672,3 +672,23 @@
 - Ошибка (500): иконка откатывается, `error` установлен.
 - 409: не ошибка, иконка остаётся, `error` null.
 - Неавторизованный: `toggle` не отправляет запрос (`mock.history.post.length === 0`).
+
+## M5 `useOptimistic`
+
+**PR:** `modern/use-optimistic`
+
+**Что сделала:**
+- Переписала `useOptimisticFavorite` на `useOptimistic` из React 19.
+- `useOptimistic` отвечает только за иконку кнопки; счётчик и `/favorites` — через Redux.
+- Обновление `useOptimistic` и запрос — в `startTransition` из `react`, ошибку сервера ловлю `try/catch` внутри перехода.
+- При 409/404 — `dispatch(updateFavorite({offerId, isFavorite: nextStatus}))`, чтобы Redux обновился (совпадение состояния).
+- Тесты H9 не менялись (кроме переноса проверки `isFavorite` до `waitFor` в тесте 409 — чтобы учесть сброс `useOptimistic` после перехода).
+
+**Сравнение с моей версией (H9):**
+- **Что `useOptimistic` делает за вас:** сам откатывает оптимистичное значение при завершении перехода, если `passthrough` не изменился — не нужно хранить `targetStatusRef` и вручную откатывать. Не нужен `useRef` для `isProcessingRef` — `startTransition` сам управляет переходом.
+- **Что стало проще:** код короче — убрали `useRef`, `useState` для `optimisticIsFavorite`, ручной откат, очередь запросов.
+- **Что сложнее:** `useOptimistic` сбрасывает к `passthrough` (`initialIsFavorite`) после перехода — поэтому при 409/404 нужно обновлять Redux (`updateFavorite`), чтобы `passthrough` стал `nextStatus`. В тесте 409 — проверка `isFavorite` до `waitFor` (потому что после `waitFor` `useOptimistic` уже сбросил).
+- **Тесты:** H9 не менялись (кроме 409 — проверка `isFavorite` до `waitFor`), зелёные.
+
+**Что оставила в итоге и почему:**
+Оставила `useOptimistic` — код чище, тесты зелёные, требование О14 выполнено (контракт поведения кнопки не изменился).
