@@ -1,58 +1,69 @@
-import {useEffect, useMemo, useState, ViewTransition} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {useParams, Link} from 'react-router';
-import {mockOffers} from '../../mocks/offers';
-import {mockOffer} from '../../mocks/offer';
-import {mockReviews} from '../../mocks/reviews';
 import {getRatingWidth, pluralize} from '../../utils/utils';
 import {ReviewList} from '../../components/review-list/review-list';
 import {ReviewForm} from '../../components/review-form/review-form';
 import {OfferCard} from '../../components/offer-card/offer-card';
 import {useYandexMap} from '../../hooks/use-yandex-map/use-yandex-map';
+import {useOfferLoader} from '../../hooks/use-offer-loader/use-offer-loader';
+import {useAppSelector} from '../../store/hooks';
+import {selectIsAuth} from '../../store/selectors';
 import type {OfferPreview} from '../../types';
-
-const checkIsAuth = () => true;
 
 export function OfferPage() {
   const {id} = useParams();
-  const offerExists = mockOffers.some((item) => item.id === id);
-  const offer = mockOffer;
-  const isAuth = checkIsAuth();
-
-  const nearbyOffers = useMemo(
-    () =>
-      mockOffers
-        .filter((item) => item.id !== offer.id && item.city.name === offer.city.name)
-        .slice(0, 3),
-    [offer.id, offer.city.name],
-  );
-
-  const offersForMap: OfferPreview[] = useMemo(
-    () => [...nearbyOffers, {...offer, previewImage: ''}],
-    [nearbyOffers, offer],
-  );
+  const isAuth = useAppSelector(selectIsAuth);
+  const {status, offer, nearby, reviews, error, retry} = useOfferLoader(id);
 
   const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
+
+  const offersForMap: OfferPreview[] = useMemo(() => {
+    if (!offer) {
+      return [];
+    }
+    return [...nearby, {...offer, previewImage: ''}];
+  }, [nearby, offer]);
+
   const {error: mapError} = useYandexMap(
     mapContainer,
-    offer.city.name,
+    offer?.city.name ?? '',
     offersForMap,
-    offer.id,
+    offer?.id ?? null,
   );
 
   useEffect(() => {
-    if (offerExists) {
+    if (status === 'success' && offer) {
       document.title = `Six Cities - ${offer.title}`;
-    } else {
+    } else if (status === 'not-found') {
       document.title = 'Six Cities - 404';
     }
-  }, [offerExists, offer.title]);
+  }, [status, offer]);
 
-  if (!offerExists) {
+  if (status === 'loading' || status === 'idle') {
+    return (
+      <div className="loader" role="status">
+        <span className="spinner" aria-hidden="true" />
+        <span className="loader__text">Loading offer…</span>
+      </div>
+    );
+  }
+
+  if (status === 'not-found') {
     return (
       <div className="container" style={{textAlign: 'center', padding: '100px 0'}}>
         <h1>404 Not Found</h1>
         <p>Offer with id {id} not found</p>
         <Link to="/" className="button">Go to main page</Link>
+      </div>
+    );
+  }
+
+  if (status === 'error' || !offer) {
+    return (
+      <div className="empty" role="alert">
+        <h2 className="empty__title">Server is unavailable</h2>
+        <p className="empty__text">{error ?? 'Could not load offer'}</p>
+        <button className="button" type="button" onClick={retry}>Try again</button>
       </div>
     );
   }
@@ -78,29 +89,27 @@ export function OfferPage() {
       </div>
 
       <div className="container offer__layout">
-        <ViewTransition name={`offer-${offer.id}`}>
-          <div className="offer__head">
-            {offer.isPremium && <span className="badge offer__badge">Premium</span>}
-            <h1 className="offer__title">{offer.title}</h1>
-            <div className="offer__rating">
-              <div className="rating rating--large" aria-hidden="true">
-                <span className="rating__fill" style={{'--rating': getRatingWidth(offer.rating)} as React.CSSProperties} />
-              </div>
-              <span className="offer__rating-value">
-                <span className="visually-hidden">Rating </span>{offer.rating}
-              </span>
+        <div className="offer__head">
+          {offer.isPremium && <span className="badge offer__badge">Premium</span>}
+          <h1 className="offer__title">{offer.title}</h1>
+          <div className="offer__rating">
+            <div className="rating rating--large" aria-hidden="true">
+              <span className="rating__fill" style={{'--rating': getRatingWidth(offer.rating)} as React.CSSProperties} />
             </div>
-            <ul className="offer__features">
-              <li className="offer__feature offer__feature--type">{offer.type}</li>
-              <li className="offer__feature offer__feature--bedrooms">
-                {offer.bedrooms} {pluralize(offer.bedrooms, 'Bedroom', 'Bedrooms')}
-              </li>
-              <li className="offer__feature offer__feature--adults">
-                Max {offer.maxAdults} {pluralize(offer.maxAdults, 'adult', 'adults')}
-              </li>
-            </ul>
+            <span className="offer__rating-value">
+              <span className="visually-hidden">Rating </span>{offer.rating}
+            </span>
           </div>
-        </ViewTransition>
+          <ul className="offer__features">
+            <li className="offer__feature offer__feature--type">{offer.type}</li>
+            <li className="offer__feature offer__feature--bedrooms">
+              {offer.bedrooms} {pluralize(offer.bedrooms, 'Bedroom', 'Bedrooms')}
+            </li>
+            <li className="offer__feature offer__feature--adults">
+              Max {offer.maxAdults} {pluralize(offer.maxAdults, 'adult', 'adults')}
+            </li>
+          </ul>
+        </div>
 
         <aside className="offer__aside" aria-label="Booking">
           <div className="offer-summary">
@@ -143,7 +152,7 @@ export function OfferPage() {
             </div>
           </section>
 
-          <ReviewList reviews={mockReviews} />
+          <ReviewList reviews={reviews} />
           {isAuth && (
             <ReviewForm offerId={offer.id} onSubmit={handleReviewSubmit} />
           )}
@@ -161,8 +170,8 @@ export function OfferPage() {
       <section className="container near-places" aria-labelledby="near-title">
         <h2 className="near-places__title" id="near-title">Other places in the neighbourhood</h2>
         <div className="places-grid near-places__list">
-          {nearbyOffers.map((nearby) => (
-            <OfferCard key={nearby.id} offer={nearby} />
+          {nearby.map((nearbyOffer) => (
+            <OfferCard key={nearbyOffer.id} offer={nearbyOffer} />
           ))}
         </div>
       </section>

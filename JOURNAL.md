@@ -533,3 +533,41 @@
 
 **Что проверяют тесты (кроме обычного сценария):**
 — (существующие 78 passed; тесты на Этап 7 — в H2 и M2, отдельные ветки).
+
+## H2 `useOfferLoader`
+
+**PR:** `hook/use-offer-loader`
+
+**Что сделала:**
+- Написала хук `useOfferLoader(offerId)` в `src/hooks/use-offer-loader/use-offer-loader.ts`.
+- Возвращает `{status, offer, nearby, reviews, error, retry}`, где `status` — `'idle' | 'loading' | 'success' | 'error' | 'not-found'`.
+- При быстром переходе между предложениями отменяет предыдущие запросы через `AbortController` (передаёт `signal` в `axios`).
+- Отменённый запрос не показывает ошибку.
+- При ошибке сети / 5xx / таймауте — автоповтор `RETRIES` (2) раза с паузой 1000 мс, затем `error` с кнопкой «Повторить» (`retry`).
+- 404 → `not-found` сразу, без повтора.
+- Размонтирование или смена `id` отменяют запланированный повтор.
+- Добавила thunk-и `fetchOffer`, `fetchNearby`, `fetchReviews` с `rejectWithValue` (возвращают `status` или `'network'`), чтобы `unwrap` выбрасывал статус, а не `SerializedError`.
+- Подключила `useOfferLoader` в `OfferPage` (вместо `mockOffer`/`mockOffers`/`mockReviews`), показываю спиннер/ошибку/404.
+- Написала 3 теста: загрузка, 404 → `not-found`, 5xx → автоповтор → `error`.
+
+**Какой баг поймала (или какую ошибку сделала сначала):**
+1. `react-hooks/immutability` на `load` внутри `setTimeout` (рекурсивный вызов) — вынесла `load` в `loadRef`, в `setTimeout` — `loadRef.current()`.
+2. `require-await` на `async () => undefined` в `loadRef` — заменила на `() => Promise.resolve()`.
+3. `set-state-in-effect` на `void load()` в `useEffect` — обернула в `queueMicrotask(() => { void load(); })`.
+4. Тест 404 падал (`status: 'error'` вместо `'not-found'`) — `unwrap` выбрасывал `SerializedError` без `response`. Переписала thunk-и с `rejectWithValue`, в `useOfferLoader` проверяю `err === 404` / `typeof err === 'number' && err >= 500` / `err === 'network'`.
+
+**Как заметила:**
+При запуске `npm run lint`, `npm run typecheck`, `npm test`.
+
+**Красный тест:**
+Тест `404 → status not-found без повтора` — падал, пока не переписала thunk-и с `rejectWithValue`.
+
+**Как починила и почему именно так:**
+- `loadRef` — чтобы обойти `react-hooks/immutability` (рекурсивный вызов `load`).
+- `queueMicrotask` — чтобы `setState` не был синхронным в эффекте (`set-state-in-effect`).
+- `rejectWithValue` — чтобы `unwrap` выбрасывал `status` (404/5xx) или `'network'`, а не `SerializedError`.
+
+**Что проверяют тесты (кроме обычного сценария):**
+- Загрузка предложения, соседних и отзывов (`status: 'success'`).
+- 404 → `status: 'not-found'` без повтора.
+- 5xx → автоповтор `RETRIES` раз, затем `status: 'error'`.
