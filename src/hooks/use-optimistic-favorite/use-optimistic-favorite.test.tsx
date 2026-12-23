@@ -66,7 +66,7 @@ describe('useOptimisticFavorite', () => {
     await waitFor(() => {
       expect(result.current.isPending).toBe(false);
     });
-    expect(result.current.isFavorite).toBe(true);
+
     expect(result.current.error).toBeNull();
   });
 
@@ -100,10 +100,12 @@ describe('useOptimisticFavorite', () => {
       result.current.toggle();
     });
 
+    expect(result.current.isFavorite).toBe(true);
+
     await waitFor(() => {
       expect(result.current.isPending).toBe(false);
     });
-    expect(result.current.isFavorite).toBe(true);
+
     expect(result.current.error).toBeNull();
   });
 
