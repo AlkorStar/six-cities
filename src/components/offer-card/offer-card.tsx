@@ -1,4 +1,3 @@
-import {memo} from 'react';
 import {Link} from 'react-router';
 import {useOptimisticFavorite} from '../../hooks/use-optimistic-favorite/use-optimistic-favorite';
 import type {OfferPreview} from '../../types';
@@ -9,7 +8,7 @@ interface OfferCardProps {
   onHover?: (id: string | null) => void;
 }
 
-export const OfferCard = memo(({offer, isActive = false, onHover}: OfferCardProps) => {
+export function OfferCard({offer, isActive = false, onHover}: OfferCardProps) {
   const {id, title, type, price, previewImage, isPremium, rating} = offer;
   const roundedRating = Math.round(rating);
   const ratingWidth = `${((roundedRating / 5) * 100).toFixed(0)}%`;
@@ -60,4 +59,4 @@ export const OfferCard = memo(({offer, isActive = false, onHover}: OfferCardProp
       </div>
     </article>
   );
-});
+}
