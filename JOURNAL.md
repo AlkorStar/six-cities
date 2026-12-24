@@ -722,3 +722,32 @@
 **Что проверяют тесты (кроме обычного сценария):**
 - `usePagedList`: первая порция (6), `loadMore` добавляет следующую, сброс при смене `resetKey`, изменение `items` без смены `resetKey` не сбрасывает.
 - `useScrollRestoration`: восстановление из `sessionStorage`, сохранение при скролле.
+
+## H11 `useOnlineStatus` + `PERF.md`
+
+**PR:** `hook/use-online-status`
+
+**Что сделала:**
+- Написала `useOnlineStatus()` на `useSyncExternalStore` + `navigator.onLine` + события `online`/`offline`.
+- `subscribe`/`getSnapshot` — на уровне модуля (стабильные ссылки), `getSnapshot` возвращает примитив (boolean) — не новый объект.
+- Плашка «No connection» в `Layout` (над шапкой), показывается при `!isOnline`.
+- `PERF.md` — замеры главной в React DevTools Profiler (до/после `memo` для `OfferCard`).
+- Оптимизация: `OfferCard` в `memo`, `useCallback` для `handleOfferHover`.
+- 3 теста: начальное значение, событие `offline`, событие `online`.
+
+**Какой баг поймала (или какую ошибку сделала сначала):**
+1. `useSyncExternalStore` с `getSnapshot`, возвращающим новый объект `{online: navigator.onLine}` — бесконечный цикл (вопрос 12). Возвращаю примитив `navigator.onLine` (boolean) — ок.
+2. `OfferCard` не в `memo` — при наведении на одну карточку ререндерились все 5. Обернула в `memo`, `handleOfferHover` — `useCallback`.
+
+**Как заметила:**
+При запуске `npm run lint`, `npm test`, в React DevTools Profiler.
+
+**Красный тест:**
+— (3 теста на `useOnlineStatus` — проходят).
+
+**Как починила и почему именно так:**
+- `useSyncExternalStore` с примитивом — чтобы не было бесконечного цикла.
+- `memo` для `OfferCard` + `useCallback` для `onHover` — чтобы при наведении на одну карточку ререндерилась только она (1 вместо 5).
+
+**Что проверяют тесты (кроме обычного сценария):**
+- `useOnlineStatus`: начальное значение, событие `offline`, событие `online`.

@@ -267,8 +267,10 @@ function OfferCard({ offer, isAuth }: Props) {
 Можно ли положиться на `useMemo`, чтобы тяжёлая функция гарантированно вызвалась **один раз**? А чтобы на неё повесить побочный эффект (запрос, подписку)? Почему?
 
 **Мой ответ:**
+Нельзя, потому что реакт может выбросить мемоизированное значение (например при StrictMode). `useMemo` может вызываться несколько раз, поэтому на него нельзя повесить побочный эффект. Для **один раз** можно использовать useRef или useState(() => ...)
 
 **Проверка:**
+useMemo может вызваться дважды в StrictMode, проверено на практике. Поэтому и побочные эффекты там делать не стоит. Для одного раза - useRef или useState(() => ...)
 
 ---
 
@@ -285,8 +287,11 @@ function Main() {
 `OffersList` - обычный компонент, без `memo`, React Compiler не включён. Перерисуется ли он при смене `hoveredId`? Есть ли польза от `useCallback` здесь? Что нужно, чтобы польза появилась? Что изменится, если включить React Compiler?
 
 **Мой ответ:**
+При смене hoveredId `Main` ререндерится, а значит и `OffersList` ререндерится, так как `Main` родитель `OfferList. Пользы от `useCallback` здесь нет, факт родительства важнее. 
+Польза от `useCallback` появится, если `OffersList` обернуть в memo (тогда handleHover — стабильная ссылка, и OffersList не ререндерится при смене hoveredId, если пропсы не изменились). Если включить `React Compiler`, он сам мемоизирует `OffersList` и `handleHover`, тогда `useCallback` не нужен.
 
 **Проверка:**
+OffersList без memo ререндерится при смене hoveredId. useCallback не помогает без memo. Польза есть, когда OffersList в memo. С React Compiler компилятор сам мемоизирует, useCallback не нужен.
 
 ---
 
@@ -301,6 +306,7 @@ const status = useSyncExternalStore(subscribe, getSnapshot);
 
 **Мой ответ:**
 `getSnapshot` возвращает новый объект `{online: navigator.onLine}` при каждом вызове. Должно появиться предупреждение в консоли «The result of getSnapshot should be cached».
+
 **Проверка:**
 getSnapshot, возвращающий новый объект {online: navigator.onLine}, вызывает предупреждение React «The result of getSnapshot should be cached to avoid an infinite loop» и бесконечный цикл рендеров. Решение — возвращать примитив (navigator.onLine) или стабильный объект.
 ---
