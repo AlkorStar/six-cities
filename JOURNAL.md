@@ -692,3 +692,33 @@
 
 **Что оставила в итоге и почему:**
 Оставила `useOptimistic` — код чище, тесты зелёные, требование О14 выполнено (контракт поведения кнопки не изменился).
+
+## H7 `usePagedList`, `useScrollRestoration`
+
+**PR:** `hook/use-paged-list`
+
+**Что сделала:**
+- Написала `usePagedList<T>(items, pageSize, resetKey)` в `src/hooks/use-paged-list/use-paged-list.ts`: порции по `pageSize` (6), `IntersectionObserver` на `sentinelRef`, `loadMore`, `hasMore`.
+- При смене `resetKey` (город + сортировка + поиск) — сброс к первой порции (через `prevResetKey` и `setPages(1)` в рендере — не в эффекте).
+- Изменение `items` без смены `resetKey` (например, `isFavorite`) — порции не сбрасывает.
+- Написала `useScrollRestoration(key)` в `src/hooks/use-scroll-restoration/use-scroll-restoration.ts`: сохранение `scrollY` в `sessionStorage` при скролле, восстановление в `useLayoutEffect` (до отрисовки, без «прыжка»).
+- Подключила в `App.tsx`: `usePagedList` для списка карточек, `useScrollRestoration('main')`.
+- Написала 4 теста для `usePagedList` и 2 для `useScrollRestoration`.
+
+**Какой баг поймала (или какую ошибку сделала сначала):**
+1. `@typescript-eslint/unbound-method` на `expect(window.scrollTo)` — сохранила мок в отдельную переменную `scrollToMock`.
+2. Тест `восстанавливает прокрутку из sessionStorage` падал — `savedRef` устанавливался в `useEffect` (после рендера), а `useLayoutEffect` срабатывал раньше. Перенесла чтение `sessionStorage` в `useLayoutEffect` (синхронно).
+
+**Как заметила:**
+При запуске `npm run lint` и `npm test`.
+
+**Красный тест:**
+Тест `восстанавливает прокрутку из sessionStorage` — падал, пока `sessionStorage` не начал читаться в `useLayoutEffect`.
+
+**Как починила и почему именно так:**
+- `scrollToMock` — отдельная переменная, чтобы не было `unbound-method`.
+- `useLayoutEffect` для чтения `sessionStorage` и `scrollTo` — до отрисовки, без «прыжка».
+
+**Что проверяют тесты (кроме обычного сценария):**
+- `usePagedList`: первая порция (6), `loadMore` добавляет следующую, сброс при смене `resetKey`, изменение `items` без смены `resetKey` не сбрасывает.
+- `useScrollRestoration`: восстановление из `sessionStorage`, сохранение при скролле.

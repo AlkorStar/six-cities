@@ -3,7 +3,7 @@ import {ViewTransition, useDeferredValue} from 'react';
 import {Link} from 'react-router';
 import {useAppDispatch, useAppSelector} from './store/hooks';
 import {OfferCard} from './components/offer-card/offer-card';
-import {DELAY, CITIES} from './constants';
+import {DELAY, CITIES, PAGE_SIZE} from './constants';
 import {useDebouncedValue} from './hooks/use-debounced-value/use-debounced-value';
 import {useMediaQuery} from './hooks/use-media-query/use-media-query';
 import {useYandexMap} from './hooks/use-yandex-map/use-yandex-map';
@@ -14,6 +14,9 @@ import {changeCity} from './store/slices/city-slice';
 import {fetchOffers} from './store/api-actions';
 import {selectCity, selectOffers} from './store/selectors';
 import {sortOffers, SortType, SORT_OPTIONS} from './store/sorting';
+import {usePagedList} from './hooks/use-paged-list/use-paged-list';
+import {useScrollRestoration} from './hooks/use-scroll-restoration/use-scroll-restoration';
+
 
 const MOBILE_QUERY = '(max-width: 767px)';
 
@@ -77,6 +80,15 @@ function App() {
     );
     return sortOffers(byQuery, sortType);
   }, [offers, deferredCity, debouncedQuery, sortType]);
+
+  const resetKey = `${city}-${sortType}-${debouncedQuery}`;
+  const {visibleItems, hasMore, sentinelRef} = usePagedList(
+    filteredOffers,
+    PAGE_SIZE,
+    resetKey,
+  );
+
+  useScrollRestoration('main');
 
   const {error: mapError} = useYandexMap(mapContainer, city, filteredOffers, activeOfferId);
 
@@ -244,7 +256,7 @@ function App() {
 
               <ViewTransition>
                 <div className="places-grid">
-                  {filteredOffers.map((offer) => (
+                  {visibleItems.map((offer) => (
                     <OfferCard
                       key={offer.id}
                       offer={offer}
@@ -254,6 +266,11 @@ function App() {
                   ))}
                 </div>
               </ViewTransition>
+              {hasMore && (
+                <div ref={sentinelRef} className="places__more">
+                  Загрузка…
+                </div>
+              )}
             </section>
           )}
         </div>
