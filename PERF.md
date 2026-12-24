@@ -34,3 +34,20 @@
 
 ## Что не дало эффекта (и убрано)
 - замер показал, что достаточно `memo` для `OfferCard`
+
+## Сценарий: наведение на карточку (React Compiler)
+
+### С компилятором
+- `OfferCard` — 1 рендер (активная; остальные — компилятор мемоизировал, значок `✨ Memo` в Profiler).
+- `App` — 1 рендер.
+- `Layout`, `MainRoute` — `✨ Memo` (компилятор).
+- Скриншот: `docs/perf/hover-compiler.png` и `docs/perf/hover-compiler2.png`.
+
+### Сравнение
+| Вариант | OfferCard рендеров |
+|---|---|
+| Без оптимизации | 5 |
+| `memo` + `useCallback` (H11) | 1 |
+| React Compiler | 1 |
+
+**Вывод:** React Compiler даёт тот же результат, что и ручные `memo`/`useCallback`, но код чище — ручные оптимизации убраны.
