@@ -16,7 +16,7 @@ import {selectCity, selectOffers} from './store/selectors';
 import {sortOffers, SortType, SORT_OPTIONS} from './store/sorting';
 import {usePagedList} from './hooks/use-paged-list/use-paged-list';
 import {useScrollRestoration} from './hooks/use-scroll-restoration/use-scroll-restoration';
-import { useCallback } from 'react';
+import {useCallback} from 'react';
 
 const MOBILE_QUERY = '(max-width: 767px)';
 
