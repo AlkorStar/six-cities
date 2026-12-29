@@ -121,4 +121,24 @@ describe('useOptimisticFavorite', () => {
     expect(result.current.isFavorite).toBe(false);
     expect(mock.history.post).toHaveLength(0);
   });
+
+  it('404: не ошибка, иконка остаётся', async () => {
+    mock.onPost('/favorite/1/1').reply(404);
+
+    const {result} = renderHook(() => useOptimisticFavorite('1', false), {
+      wrapper: wrapper(true),
+    });
+
+    act(() => {
+      result.current.toggle();
+    });
+
+    expect(result.current.isFavorite).toBe(true);
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+    });
+
+    expect(result.current.error).toBeNull();
+  });
 });

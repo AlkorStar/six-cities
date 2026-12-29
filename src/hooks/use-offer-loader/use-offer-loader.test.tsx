@@ -1,5 +1,5 @@
 import {describe, it, expect, beforeEach, afterEach} from 'vitest';
-import {renderHook, waitFor} from '@testing-library/react';
+import {renderHook, waitFor, act} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {configureStore} from '@reduxjs/toolkit';
 import type {ReactNode} from 'react';
@@ -86,6 +86,61 @@ describe('useOfferLoader', () => {
     mock.onGet('/offers/1').reply(500);
     mock.onGet('/offers/1/nearby').reply(500);
     mock.onGet('/comments/1').reply(500);
+
+    const {result} = renderHook(() => useOfferLoader('1'), {wrapper});
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('error');
+    }, {timeout: 5000});
+  });
+
+  it('retry повторяет запрос после ошибки', async () => {
+    mock.onGet('/offers/1').replyOnce(400);
+    mock.onGet('/offers/1/nearby').replyOnce(400);
+    mock.onGet('/comments/1').replyOnce(400);
+    mock.onGet('/offers/1').reply(200, mockOffer);
+    mock.onGet('/offers/1/nearby').reply(200, mockNearby);
+    mock.onGet('/comments/1').reply(200, mockReviews);
+
+    const {result} = renderHook(() => useOfferLoader('1'), {wrapper});
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('error');
+    });
+
+    act(() => {
+      result.current.retry();
+    });
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('success');
+    });
+  });
+
+  it('отмена при смене offerId не показывает ошибку', async () => {
+    mock.onGet('/offers/1').reply(200, mockOffer);
+    mock.onGet('/offers/1/nearby').reply(200, mockNearby);
+    mock.onGet('/comments/1').reply(200, mockReviews);
+    mock.onGet('/offers/2').reply(200, {...mockOffer, id: '2'});
+    mock.onGet('/offers/2/nearby').reply(200, mockNearby);
+    mock.onGet('/comments/2').reply(200, mockReviews);
+
+    const {result, rerender} = renderHook(
+      ({id}) => useOfferLoader(id),
+      {wrapper, initialProps: {id: '1'}},
+    );
+
+    rerender({id: '2'});
+
+    await waitFor(() => {
+      expect(result.current.status).toBe('success');
+    });
+  });
+
+  it('ECONNABORTED — автоповтор', async () => {
+    mock.onGet('/offers/1').reply(() => Promise.reject(Object.assign(new Error('timeout'), {code: 'ECONNABORTED'})));
+    mock.onGet('/offers/1/nearby').reply(() => Promise.reject(Object.assign(new Error('timeout'), {code: 'ECONNABORTED'})));
+    mock.onGet('/comments/1').reply(() => Promise.reject(Object.assign(new Error('timeout'), {code: 'ECONNABORTED'})));
 
     const {result} = renderHook(() => useOfferLoader('1'), {wrapper});
 

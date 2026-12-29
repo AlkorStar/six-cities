@@ -28,6 +28,10 @@ declare global {
 
 let scriptPromise: Promise<YMapsApi> | null = null;
 
+export function resetYandexMapsScript(): void {
+  scriptPromise = null;
+}
+
 export function loadYandexMapsScript(apiKey: string): Promise<YMapsApi> {
   if (window.ymaps3) {
     return Promise.resolve(window.ymaps3);

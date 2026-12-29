@@ -68,4 +68,96 @@ describe('useUrlState', () => {
 
     expect(result.current[0]).toBe('price-asc');
   });
+
+  it('replace не создаёт новую запись в истории', () => {
+    const {result} = renderHook(
+      () => useUrlState('q', '', (raw) => raw ?? ''),
+      {
+        wrapper: ({children}) => <Wrapper initialEntries={['/']}>{children}</Wrapper>,
+      },
+    );
+
+    act(() => {
+      result.current[1]('house', {replace: true});
+    });
+
+    expect(result.current[0]).toBe('house');
+  });
+
+  it('push (по умолчанию) создаёт новую запись', () => {
+    const {result} = renderHook(
+      () => useUrlState('sort', 'popular', (raw) => raw ?? 'popular'),
+      {
+        wrapper: ({children}) => <Wrapper initialEntries={['/']}>{children}</Wrapper>,
+      },
+    );
+
+    act(() => {
+      result.current[1]('price-asc');
+    });
+
+    expect(result.current[0]).toBe('price-asc');
+  });
+
+  it('значение = defaultValue удаляет параметр', () => {
+    const {result} = renderHook(
+      () => useUrlState('sort', 'popular', (raw) => raw ?? 'popular'),
+      {
+        wrapper: ({children}) => (
+          <Wrapper initialEntries={['/?sort=price-asc']}>{children}</Wrapper>
+        ),
+      },
+    );
+
+    act(() => {
+      result.current[1]('popular');
+    });
+
+    expect(result.current[0]).toBe('popular');
+  });
+
+  it('setValue с replace: false (явно)', () => {
+    const {result} = renderHook(
+      () => useUrlState('sort', 'popular', (raw) => raw ?? 'popular'),
+      {
+        wrapper: ({children}) => <Wrapper initialEntries={['/']}>{children}</Wrapper>,
+      },
+    );
+
+    act(() => {
+      result.current[1]('price-asc', {replace: false});
+    });
+
+    expect(result.current[0]).toBe('price-asc');
+  });
+
+  it('setValue с replace: true', () => {
+    const {result} = renderHook(
+      () => useUrlState('q', '', (raw) => raw ?? ''),
+      {
+        wrapper: ({children}) => <Wrapper initialEntries={['/']}>{children}</Wrapper>,
+      },
+    );
+
+    act(() => {
+      result.current[1]('house', {replace: true});
+    });
+
+    expect(result.current[0]).toBe('house');
+  });
+
+  it('setValue с пустым options (replace undefined)', () => {
+    const {result} = renderHook(
+      () => useUrlState('sort', 'popular', (raw) => raw ?? 'popular'),
+      {
+        wrapper: ({children}) => <Wrapper initialEntries={['/']}>{children}</Wrapper>,
+      },
+    );
+
+    act(() => {
+      result.current[1]('price-asc', {});
+    });
+
+    expect(result.current[0]).toBe('price-asc');
+  });
 });

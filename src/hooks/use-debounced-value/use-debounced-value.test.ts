@@ -142,4 +142,55 @@ describe('useDebouncedCallback', () => {
     });
     expect(fn).not.toHaveBeenCalled();
   });
+
+  it('cancel без активного таймера не падает', () => {
+    const fn = vi.fn();
+    const {result} = renderHook(() => useDebouncedCallback(fn, 400));
+
+    act(() => {
+      result.current.cancel();
+    });
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('flush без активного таймера не вызывает fn', () => {
+    const fn = vi.fn();
+    const {result} = renderHook(() => useDebouncedCallback(fn, 400));
+
+    act(() => {
+      result.current.flush();
+    });
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('flush после cancel не вызывает fn', () => {
+    const fn = vi.fn();
+    const {result} = renderHook(() => useDebouncedCallback(fn, 400));
+
+    act(() => {
+      result.current('x');
+      result.current.cancel();
+      result.current.flush();
+    });
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('повторный вызов перезапускает таймер', () => {
+    const fn = vi.fn();
+    const {result} = renderHook(() => useDebouncedCallback(fn, 400));
+
+    act(() => {
+      result.current('first');
+      vi.advanceTimersByTime(200);
+      result.current('second');
+      vi.advanceTimersByTime(200);
+    });
+    expect(fn).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(fn).toHaveBeenCalledWith('second');
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
 });

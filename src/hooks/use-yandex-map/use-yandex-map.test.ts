@@ -1,6 +1,6 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest';
 import {renderHook} from '@testing-library/react';
-import {useYandexMap, loadYandexMapsScript} from './use-yandex-map';
+import {useYandexMap, loadYandexMapsScript, resetYandexMapsScript} from './use-yandex-map';
 import {mockOffers} from '../../mocks/offers';
 
 const mockMapDestroy = vi.fn();
@@ -39,6 +39,7 @@ const mockYmaps = {
 };
 
 beforeEach(() => {
+  resetYandexMapsScript();
   vi.stubGlobal('ymaps3', mockYmaps);
   vi.stubEnv('VITE_YANDEX_MAPS_KEY', 'test-key');
 });
@@ -145,5 +146,41 @@ describe('useYandexMap', () => {
     await vi.waitFor(() => {
       expect(result.current.error).toBeTruthy();
     });
+  });
+
+  it('удаляет маркер через removeChild при удалении из offers', async () => {
+    const container = document.createElement('div');
+
+    const {rerender} = renderHook(
+      ({offers}) => useYandexMap(container, 'Paris', offers, null),
+      {initialProps: {offers: mockOffers}},
+    );
+
+    await vi.waitFor(() => {
+      expect(mockYMapMarker).toHaveBeenCalled();
+    });
+
+    rerender({offers: []});
+
+    await vi.waitFor(() => {
+      expect(mockMapRemoveChild).toHaveBeenCalled();
+    });
+  });
+
+  it('показывает ошибку при ошибке загрузки скрипта', async () => {
+    Reflect.deleteProperty(window, 'ymaps3');
+    const appendChildSpy = vi.spyOn(document.head, 'appendChild').mockImplementation((node) => {
+      const script = node as HTMLScriptElement;
+      script.onerror?.(new Event('error'));
+      return node;
+    });
+
+    const container = document.createElement('div');
+    const {result} = renderHook(() => useYandexMap(container, 'Paris', mockOffers, null));
+
+    await vi.waitFor(() => {
+      expect(result.current.error).toBeTruthy();
+    });
+    appendChildSpy.mockRestore();
   });
 });

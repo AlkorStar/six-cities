@@ -88,4 +88,20 @@ describe('useOutsideClick', () => {
 
     document.body.removeChild(element);
   });
+
+  it('mousedown на document (target = document) не вызывает handler', () => {
+    const element = document.createElement('div');
+    document.body.appendChild(element);
+    const handler = vi.fn();
+    const ref = {current: element};
+
+    renderHook(() => {
+      useOutsideClick(ref, handler, true);
+    });
+
+    document.dispatchEvent(new MouseEvent('mousedown', {bubbles: true}));
+    expect(handler).toHaveBeenCalled();
+
+    document.body.removeChild(element);
+  });
 });

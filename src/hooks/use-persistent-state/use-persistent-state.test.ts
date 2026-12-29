@@ -96,4 +96,43 @@ describe('usePersistentState', () => {
     rerender({key: 'second'});
     expect(result.current[0]).toBe('second-value');
   });
+
+  it('событие storage с newValue = null сбрасывает к initialValue', () => {
+    const {result} = renderHook(() => usePersistentState('test', 'initial', isString));
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'six-cities-test',
+          newValue: null,
+        }),
+      );
+    });
+    expect(result.current[0]).toBe('initial');
+  });
+
+  it('событие storage с битым JSON игнорируется', () => {
+    const {result} = renderHook(() => usePersistentState('test', 'initial', isString));
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'six-cities-test',
+          newValue: '{invalid',
+        }),
+      );
+    });
+    expect(result.current[0]).toBe('initial');
+  });
+
+  it('событие storage с данными не той формы игнорируется', () => {
+    const {result} = renderHook(() => usePersistentState('test', 'initial', isString));
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'six-cities-test',
+          newValue: JSON.stringify(42),
+        }),
+      );
+    });
+    expect(result.current[0]).toBe('initial');
+  });
 });
