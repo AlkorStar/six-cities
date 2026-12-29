@@ -5,9 +5,12 @@ import App from '../App';
 import {LoginPage} from '../pages/login-page/login-page';
 import {FavoritesPage} from '../pages/favorites-page/favorites-page';
 import {OfferPage} from '../pages/offer-page/offer-page';
+import {OfferErrorPage} from '../pages/offer-page/offer-error-page';
+import {OfferLoaderFallback} from '../pages/offer-page/offer-loader-fallback';
 import {NotFoundPage} from '../pages/not-found-page/not-found-page';
 import {useAppSelector} from '../store/hooks';
 import {selectIsAuth} from '../store/selectors';
+import {offerLoader} from './offer-loader';
 
 function MainRoute() {
   const location = useLocation();
@@ -36,7 +39,13 @@ export const routes = [
         element: <PrivateRoute />,
         children: [{path: '', element: <FavoritesPage />}],
       },
-      {path: '/offer/:id', element: <OfferPage />},
+      {
+        path: '/offer/:id',
+        element: <OfferPage />,
+        loader: offerLoader,
+        errorElement: <OfferErrorPage />,
+        hydrateFallbackElement: <OfferLoaderFallback />,
+      },
       {path: '*', element: <NotFoundPage />},
     ],
   },
