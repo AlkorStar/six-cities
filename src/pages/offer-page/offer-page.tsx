@@ -9,6 +9,7 @@ import {useOfferLoader} from '../../hooks/use-offer-loader/use-offer-loader';
 import {useAppSelector} from '../../store/hooks';
 import {selectIsAuth} from '../../store/selectors';
 import type {OfferPreview} from '../../types';
+import {useRecentlyViewed} from '../../hooks/use-recently-viewed/use-recently-viewed';
 
 export function OfferPage() {
   const {id} = useParams();
@@ -24,6 +25,8 @@ export function OfferPage() {
     return [...nearby, {...offer, previewImage: ''}];
   }, [nearby, offer]);
 
+  const [, addRecentlyViewed] = useRecentlyViewed();
+
   const {error: mapError} = useYandexMap(
     mapContainer,
     offer?.city.name ?? '',
@@ -33,11 +36,9 @@ export function OfferPage() {
 
   useEffect(() => {
     if (status === 'success' && offer) {
-      document.title = `Six Cities - ${offer.title}`;
-    } else if (status === 'not-found') {
-      document.title = 'Six Cities - 404';
+      addRecentlyViewed({...offer, previewImage: offer.images[0] ?? ''});
     }
-  }, [status, offer]);
+  }, [status, offer, addRecentlyViewed]);
 
   if (status === 'loading' || status === 'idle') {
     return (
