@@ -864,3 +864,29 @@ v8 coverage не видит ветки в Babel-трансформированн
 - Без дублей.
 - Ограничение длины (4).
 - Переживает перезагрузку (localStorage).
+
+## M8 `loader` и `action` React Router 8
+
+**PR:** `modern/loader`
+
+**Что сделала:**
+- Создала `offerLoader` (`src/router/offer-loader.ts`) — вызывает thunk-и `fetchOffer`, `fetchNearby`, `fetchReviews` через `store.dispatch`, передаёт `request.signal` (отмена при уходе со страницы).
+- В `routes.tsx` — маршрут `/offer/:id` с `loader: offerLoader`, `errorElement: <OfferErrorPage />`, `hydrateFallbackElement: <OfferLoaderFallback />`.
+- `OfferPage` — на `useLoaderData<LoaderData>()` (вместо `useOfferLoader`), `useNavigation` — индикатор при переходе между предложениями.
+- `OfferErrorPage` — 404 / 500 (через `useRouteError`, `isRouteErrorResponse`).
+- `OfferLoaderFallback` — спиннер при первой загрузке (прямая ссылка).
+- H2 (`useOfferLoader`) остаётся в истории и тестах (О14) — 6 тестов `useOfferLoader.test.tsx` не трогали.
+- `// eslint-disable-next-line @typescript-eslint/only-throw-error` перед `throw new Response(...)` — React Router обрабатывает `Response` как error boundary.
+- 113 passed, `lint` и `typecheck` чистые.
+
+**Сравнение с H2 (`useOfferLoader`):**
+- **Что `loader` делает за вас:** отмена запросов через `request.signal` (React Router отменяет `signal` при уходе со страницы — `axios` отменяет запрос), гонки (при переходе между предложениями — предыдущий `loader` отменяется), состояния (`useNavigation` — `loading`/`idle`, `errorElement` — ошибки, `hydrateFallbackElement` — первая загрузка). Не нужно вручную управлять `AbortController`, `retry`, `status`.
+- **Что стало проще:** код `OfferPage` чище — нет `useEffect` для загрузки, нет `status`/`error`/`retry`.
+- **Что сложнее:** `loader` вызывается **до** рендера — данные уже есть при рендере. `useOfferLoader` — в эффекте (после рендера). `loader` — не хук, а функция маршрута. `action` — для форм (не переводили — формы остаются на `onSubmit`).
+- **Что пришлось оставить:** `useOfferLoader` — оставлен (H2), `useRevalidator` для повтора при возврате сети (H11) — не реализовано (отложено).
+
+**Как проверила:**
+- `npm run lint` — 0 ошибок.
+- `npm run typecheck` — без ошибок.
+- `npm test` — 113 passed (20 файлов).
+- Вручную: `/offer/:id` — данные через `loader`, при переходе — `useNavigation` индикатор, 404 — `errorElement`.
