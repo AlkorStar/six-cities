@@ -16,6 +16,7 @@ import {selectCity, selectOffers} from './store/selectors';
 import {sortOffers, SortType, SORT_OPTIONS} from './store/sorting';
 import {usePagedList} from './hooks/use-paged-list/use-paged-list';
 import {useScrollRestoration} from './hooks/use-scroll-restoration/use-scroll-restoration';
+import {useRecentlyViewed} from './hooks/use-recently-viewed/use-recently-viewed';
 
 const MOBILE_QUERY = '(max-width: 767px)';
 
@@ -86,6 +87,8 @@ function App() {
     PAGE_SIZE,
     resetKey,
   );
+
+  const [recentlyViewed] = useRecentlyViewed();
 
   useScrollRestoration('main');
 
@@ -269,6 +272,16 @@ function App() {
                 <div ref={sentinelRef} className="places__more">
                   Загрузка…
                 </div>
+              )}
+              {recentlyViewed.length > 0 && (
+                <section className="recent" aria-labelledby="recent-title">
+                  <h2 className="recent__title" id="recent-title">Recently viewed</h2>
+                  <div className="recent__list">
+                    {recentlyViewed.map((offer) => (
+                      <OfferCard key={offer.id} offer={offer} />
+                    ))}
+                  </div>
+                </section>
               )}
             </section>
           )}

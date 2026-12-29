@@ -832,3 +832,35 @@ v8 coverage не видит ветки в Babel-трансформированн
 - `use-scroll-restoration`: `sessionStorage` пустой, `unmount` cleanup.
 - `use-outside-click`: `mousedown` на `document` (target = document), `isActive = false`.
 - `use-yandex-map`: `removeChild`, ошибка загрузки скрипта.
+
+
+## H10 `useRecentlyViewed`
+
+**PR:** `hook/use-recently-viewed`
+
+**Что сделала:**
+- Написала `useRecentlyViewed()` в `src/hooks/use-recently-viewed/use-recently-viewed.ts` — **на основе `usePersistentState`** (H6, композиция хуков, не копирует код).
+- Возвращает `[recentlyViewed, addRecentlyViewed]` — `recentlyViewed` — `OfferPreview[]` (последние 4 — `RECENT_COUNT`), `addRecentlyViewed(offer)` — добавляет в начало, убирает дубли, обрезает до 4.
+- Ключ `localStorage` — `six-cities-recent` (через `usePersistentState` с префиксом `six-cities-`).
+- Подключила в `App.tsx` — блок «Recently viewed» под списком карточек (если `recentlyViewed.length > 0`).
+- В `OfferPage` — при успешной загрузке (`status === 'success'`) добавляю `offer` в `recentlyViewed` (`{...offer, previewImage: offer.images[0] ?? ''}`).
+- 5 тестов: добавление, новые сверху, без дублей, ограничение длины (4), переживает перезагрузку (localStorage).
+
+**Какой баг поймала (или какую ошибку сделала сначала):**
+`@typescript-eslint/no-unsafe-member-access` на `item.id` в `isOffersArray` — `item` — `any` (из `value.every`). Добавила `item: unknown` в колбэк и проверку `'id' in item` — без `as`.
+
+**Как заметила:**
+При запуске `npm run lint`.
+
+**Красный тест:**
+— (5 тестов `useRecentlyViewed` — проходят).
+
+**Как починила и почему именно так:**
+`item: unknown` + `'id' in item` — сужение типа без `as` (требование О7).
+
+**Что проверяют тесты (кроме обычного сценария):**
+- Добавление предложения в `recentlyViewed`.
+- Новые сверху.
+- Без дублей.
+- Ограничение длины (4).
+- Переживает перезагрузку (localStorage).
