@@ -1,73 +1,53 @@
 import {useEffect, useMemo, useState} from 'react';
-import {useParams, Link} from 'react-router';
+import {useParams, useLoaderData, useNavigation} from 'react-router';
 import {getRatingWidth, pluralize} from '../../utils/utils';
 import {ReviewList} from '../../components/review-list/review-list';
 import {ReviewForm} from '../../components/review-form/review-form';
 import {OfferCard} from '../../components/offer-card/offer-card';
 import {useYandexMap} from '../../hooks/use-yandex-map/use-yandex-map';
-import {useOfferLoader} from '../../hooks/use-offer-loader/use-offer-loader';
+import {useRecentlyViewed} from '../../hooks/use-recently-viewed/use-recently-viewed';
 import {useAppSelector} from '../../store/hooks';
 import {selectIsAuth} from '../../store/selectors';
-import type {OfferPreview} from '../../types';
-import {useRecentlyViewed} from '../../hooks/use-recently-viewed/use-recently-viewed';
+import type {Offer, OfferPreview, Review} from '../../types';
+
+interface LoaderData {
+  offer: Offer;
+  nearby: OfferPreview[];
+  reviews: Review[];
+}
 
 export function OfferPage() {
   const {id} = useParams();
+  const {offer, nearby, reviews} = useLoaderData<LoaderData>();
   const isAuth = useAppSelector(selectIsAuth);
-  const {status, offer, nearby, reviews, error, retry} = useOfferLoader(id);
+  const navigation = useNavigation();
+  const [, addRecentlyViewed] = useRecentlyViewed();
 
   const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
 
-  const offersForMap: OfferPreview[] = useMemo(() => {
-    if (!offer) {
-      return [];
-    }
-    return [...nearby, {...offer, previewImage: ''}];
-  }, [nearby, offer]);
-
-  const [, addRecentlyViewed] = useRecentlyViewed();
+  const offersForMap: OfferPreview[] = useMemo(
+    () => [...nearby, {...offer, previewImage: ''}],
+    [nearby, offer],
+  );
 
   const {error: mapError} = useYandexMap(
     mapContainer,
-    offer?.city.name ?? '',
+    offer.city.name,
     offersForMap,
-    offer?.id ?? null,
+    offer.id,
   );
 
   useEffect(() => {
-    if (status === 'success' && offer) {
-      addRecentlyViewed({...offer, previewImage: offer.images[0] ?? ''});
-    }
-  }, [status, offer, addRecentlyViewed]);
+    document.title = `Six Cities - ${offer.title}`;
+  }, [offer.title]);
 
-  if (status === 'loading' || status === 'idle') {
-    return (
-      <div className="loader" role="status">
-        <span className="spinner" aria-hidden="true" />
-        <span className="loader__text">Loading offer…</span>
-      </div>
-    );
-  }
+  useEffect(() => {
+    addRecentlyViewed({...offer, previewImage: offer.images[0] ?? ''});
+  }, [offer, addRecentlyViewed]);
 
-  if (status === 'not-found') {
-    return (
-      <div className="container" style={{textAlign: 'center', padding: '100px 0'}}>
-        <h1>404 Not Found</h1>
-        <p>Offer with id {id} not found</p>
-        <Link to="/" className="button">Go to main page</Link>
-      </div>
-    );
-  }
-
-  if (status === 'error' || !offer) {
-    return (
-      <div className="empty" role="alert">
-        <h2 className="empty__title">Server is unavailable</h2>
-        <p className="empty__text">{error ?? 'Could not load offer'}</p>
-        <button className="button" type="button" onClick={retry}>Try again</button>
-      </div>
-    );
-  }
+  const isLoading =
+    navigation.state === 'loading' &&
+    navigation.location.pathname === `/offer/${String(id)}`;
 
   const handleReviewSubmit = async (_data: {rating: number; comment: string}) => {
     await new Promise<void>((resolve) => {
@@ -78,6 +58,13 @@ export function OfferPage() {
   return (
     <>
       <title>Six Cities - {offer.title}</title>
+
+      {isLoading && (
+        <div className="loader" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <span className="loader__text">Loading…</span>
+        </div>
+      )}
 
       <div className="container">
         <ul className="gallery" aria-label="Photos">
