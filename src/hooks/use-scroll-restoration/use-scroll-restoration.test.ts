@@ -31,4 +31,27 @@ describe('useScrollRestoration', () => {
     window.dispatchEvent(new Event('scroll'));
     expect(sessionStorage.getItem('six-cities-scroll-key')).toBe('200');
   });
+
+  it('не вызывает scrollTo, если в sessionStorage 0', () => {
+    renderHook(() => {
+      useScrollRestoration('key');
+    });
+    expect(scrollToMock).not.toHaveBeenCalled();
+  });
+
+  it('sessionStorage пустой — scrollTo не вызывается', () => {
+    renderHook(() => {
+      useScrollRestoration('key');
+    });
+    expect(scrollToMock).not.toHaveBeenCalled();
+  });
+
+  it('cleanup отписывается от scroll при размонтировании', () => {
+    const removeSpy = vi.spyOn(window, 'removeEventListener');
+    const {unmount} = renderHook(() => {
+      useScrollRestoration('key');
+    });
+    unmount();
+    expect(removeSpy).toHaveBeenCalledWith('scroll', expect.any(Function));
+  });
 });

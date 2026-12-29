@@ -8,5 +8,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/setup-tests.ts',
     globals: false,
+    coverage: {
+      include: ['src/hooks/**/*.ts', 'src/hooks/**/*.tsx'],
+      exclude: ['src/hooks/README.md', '**/*.test.*'],
+    },
   },
 });
